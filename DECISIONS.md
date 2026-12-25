@@ -110,6 +110,8 @@ Each entry: what was chosen, what else was possible, and why.
   so "look at the centre" is a strong strategy. A method that does not beat it proves nothing.
 - **Why also Grad-CAM on ProtoPNet:** Grad-CAM on the baseline and prototypes on ProtoPNet differ by the model *and* by the
   method. Running both methods on ProtoPNet compares the methods alone.
+- **Three seeds:** the test was repeated on three trainings, because the first result for PRP (better than the centre) turned out to depend on the
+  seed.
 - **PRP:** CaBRNet's authors showed ([Xu-Darme et al., 2023](https://openaccess.thecvf.com/content/CVPR2023W/XAI4CV/papers/Xu-Darme_Sanity_Checks_for_Patch_Visualisation_in_Prototype-Based_Image_Classification_CVPRW_2023_paper.pdf))
   that upsampling the similarity map can point at the wrong pixels, so their Prototype Relevance Propagation is tested too.
 - **CaBRNet's own evaluation:** its local perturbation analysis is used. Its relevance analysis (pointing game) is not,

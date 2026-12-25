@@ -76,6 +76,14 @@ def faithfulness() -> str:
                   "Insertion minus deletion, compared with the centre control"], rows)
 
 
+def faithfulness_seeds() -> str:
+    """Insertion minus deletion, compared with the centre control, for each seed."""
+    runs = [r["results"] for s in SEEDS if (r := load(f"faithfulness{s}"))]
+    rows = [[model, method, *(f"{run[model][method]['gain_over_centre']['mean']:+.3f}" for run in runs)]
+            for model in runs[0] for method in runs[0][model] if "control" not in method]
+    return table(["Model", "Map", *(f"Seed {s[5:] or 42}" for s in SEEDS[: len(runs)])], rows)
+
+
 def perturbation() -> str:
     if not (data := load("perturbation")):
         return "not run\n"
@@ -92,5 +100,6 @@ if __name__ == "__main__":
 
     sys.stdout.reconfigure(encoding="utf-8")
     for title, section in (("Classification", classification), ("Prototypes", prototypes), ("Faithfulness", faithfulness),
+                           ("Faithfulness, all seeds", faithfulness_seeds),
                            ("Perturbation", perturbation)):
         print(f"### {title}\n\n{section()}")

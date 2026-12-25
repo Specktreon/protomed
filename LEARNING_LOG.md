@@ -139,13 +139,13 @@ on the same images.
 
 **What it means.**
 
-- *Every good map is far better than random. None is clearly better than the centre.* The cell is always in the middle, so
-  "look at the middle" is already a very good answer. On this dataset, deletion and insertion cannot prove that Grad-CAM is faithful. Without the
+- *Grad-CAM on the CNN is far better than random, but hardly better than the centre.* The cell is always in the middle, so
+  "look at the middle" is already a very good answer. So on this dataset, a good deletion or insertion score proves little. Without the
   control I would have written "Grad-CAM reaches an insertion AUC of 0.89" and it would have sounded great.
 - *The usual ProtoPNet display points at the wrong pixels.* It is significantly worse than the centre. The prototype match is real,
   but the place where it is drawn is not.
-- *PRP corrects this.* Same model, same prototypes, better localisation: from 0.516 to 0.611. The problem was the drawing method, not
-  the model.
+- *PRP improves this.* Same model, same prototypes, better localisation: from 0.516 to 0.611. Part of the problem was the drawing
+  method, not the model.
 - *Grad-CAM fails on ProtoPNet.* It averages gradients over the image, while ProtoPNet decides from the single best position. A method
   can suit one architecture and not another.
 - CaBRNet's analysis agrees. With the usual display, darkening the "important" pixels lowers similarity by 2.5%, but darkening all
@@ -156,14 +156,29 @@ on the same images.
   break the model.
 
 **Accuracy against interpretability.** I repeated the CNN and ProtoPNet with three seeds. On average the CNN reaches 99.15% and ProtoPNet
-98.99%. The gap is small (0.16 points), but the CNN is ahead with every seed, so it is probably real. This dataset is easy, and the
+98.99%. The gap is small (0.17 points), but the CNN is ahead with every seed, so it is probably real. This dataset is easy, and the
 gap could be larger on a harder one. The biggest cost was elsewhere: tuning, checking prototypes one by one, and
 finding out that the display itself could mislead.
 
 **What the other seeds changed in my conclusions.** They confirm the main one: the nearest prototype has the right class for 27 to 44% of the images
 with the reference weights, and for 99% with mine. They correct another: with seed 42, all eosinophil prototypes are beside the cell
 (8 prototypes on the image border), but with seeds 43 and 44 there is only one border prototype. That weakness is
-possible, not systematic. With one seed I would have presented it as a rule.
+possible, not systematic.
+
+I also repeated the deletion and insertion test on these seeds. Difference with the centre control:
+
+| Model | Map | Seed 42 | Seed 43 | Seed 44 |
+| --- | --- | --- | --- | --- |
+| ResNet-18 baseline | Grad-CAM | +0.005 | +0.014 | +0.018 |
+| ProtoPNet | Grad-CAM | -0.304 | -0.565 | -0.520 |
+| ProtoPNet | Prototype similarity | -0.084 | -0.136 | -0.067 |
+| ProtoPNet | Prototype PRP | +0.011 | -0.060 | -0.020 |
+
+With seed 42 alone I had written that PRP "corrects" the prototype display, because it passed the centre control. With the two other seeds it
+does not. What is true for all three: the usual display is worse than the centre, and PRP is better than the usual display. Grad-CAM on the
+CNN is slightly but consistently better than the centre.
+
+The lesson: **a conclusion drawn from one training can be an accident. Repeat before you claim.**
 
 ## Step 7: the demo
 
@@ -173,3 +188,18 @@ that add most to ProtoPNet's score, with their contribution.
 **What I noticed.** ProtoPNet often displays "100%". Its scores add up over 10 prototypes and become large, so the softmax saturates.
 The similarity value is more informative: 7 means "I know a case like this", below 1 means "I do not". The page also says
 that the model will answer for any image, even one that is not a blood cell.
+
+## Step 8: quality
+
+**What I did.** 19 tests, a GitHub Actions file that runs them on a CPU, and the README, whose tables are printed from the result files by
+`python -m protomed.summarize`.
+
+**What the tests check.**
+
+- *Loading:* the fast GPU loader gives the same tensors as CaBRNet's transforms, and the projection set keeps its order. If that order
+  changed, every prototype would be shown with the wrong source image, without any error message.
+- *Models:* output shapes, Grad-CAM against Captum, and the fact that the contributions shown to the user add up to the class score.
+- *The CaBRNet pruning problem:* the test fails if a future version fixes it, which tells us that the workaround can go.
+- *Smoke run:* the whole pipeline on small synthetic images, without internet.
+
+**Why it matters.** Most errors in machine learning are silent: the code runs and the numbers are wrong. A test is a claim that a machine checks for you.

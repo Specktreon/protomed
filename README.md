@@ -18,10 +18,10 @@ same patch. Images drawn at random, one per class.*
 2. **Good accuracy can hide useless explanations.** With the reference loss weights, ProtoPNet was accurate, but its most similar prototype
    belonged to the right class for only 27 to 44% of test images (3 seeds), and several prototypes were empty background. A stronger
    separation loss raised this to 99%.
-3. **The usual way of drawing prototypes points at the wrong pixels.** It does worse than simply highlighting the centre of the image. Prototype
-   Relevance Propagation (PRP), available in CaBRNet, corrects this.
-4. **On centred images, Grad-CAM cannot be shown to be faithful.** Its deletion and insertion scores look excellent, but a map that ignores the
-   model and highlights the centre does as well.
+3. **The usual way of drawing prototypes points at the wrong pixels.** It does worse than simply highlighting the centre of the image, with
+   all 3 seeds. Prototype Relevance Propagation (PRP), available in CaBRNet, is better with all 3 seeds, but beats the centre with only one.
+4. **On centred images, good faithfulness scores mean little.** Grad-CAM on the CNN looks excellent (insertion AUC 0.89), but a map that ignores
+   the model and highlights the centre is almost as good (0.87).
 
 ## Results
 
@@ -38,7 +38,7 @@ that produced it. The tables below are printed by `python -m protomed.summarize`
 | ProtoTree | 98.68% (98.30 to 99.04) | 98.81% | 98.76% | one seed only | 11 min |
 
 Intervals come from resampling the test images (seed 42). The last accuracy column repeats the training with seeds 42, 43 and 44.
-The CNN is ahead of ProtoPNet with every seed, but only by 0.16 points on average, about as much as one model varies between seeds.
+The CNN is ahead of ProtoPNet with every seed, but only by 0.17 points on average, about as much as one model varies between seeds.
 
 <img src="results/figures/baseline_confusion_matrix.png" width="49%"> <img src="results/figures/protopnet_confusion_matrix.png" width="49%">
 
@@ -80,6 +80,18 @@ random map and a centred Gaussian. The last column is paired image by image; abo
 | ProtoPNet | Prototype PRP | 0.243 (0.233 to 0.252) | 0.854 (0.846 to 0.861) | 0.011 (0.001 to 0.022) |
 | ProtoPNet | Centre (control) | 0.237 (0.221 to 0.253) | 0.837 (0.829 to 0.845) | reference |
 | ProtoPNet | Random (control) | 0.385 (0.373 to 0.396) | 0.470 (0.454 to 0.486) | -0.515 (-0.536 to -0.494) |
+
+The same comparison with the centre control, for three trainings of each model:
+
+| Model | Map | Seed 42 | Seed 43 | Seed 44 |
+| --- | --- | --- | --- | --- |
+| ResNet-18 baseline | Grad-CAM | +0.005 | +0.014 | +0.018 |
+| ProtoPNet | Grad-CAM | -0.304 | -0.565 | -0.520 |
+| ProtoPNet | Prototype similarity | -0.084 | -0.136 | -0.067 |
+| ProtoPNet | Prototype PRP | +0.011 | -0.060 | -0.020 |
+
+Two results hold for every seed: the usual prototype display is worse than the centre control, and PRP is better than the usual display. PRP beats the
+centre control with seed 42 only. Grad-CAM on the CNN is slightly better than the centre. On ProtoPNet it does poorly.
 
 ![Deletion and insertion curves](results/figures/faithfulness_curves.png)
 
@@ -161,7 +173,7 @@ memory and needs about 6 GB. Without a GPU, use [the Kaggle/Colab notebook](note
 - **An easy dataset.** With a baseline at 99%, the cost of interpretability is hard to see. It could be larger on harder data.
 - **Donors are unknown.** BloodMNIST does not say which images share a donor, so scores may be optimistic. Five test images are exact copies of
   training images.
-- **Few seeds.** Three seeds for the CNN and ProtoPNet, one for ProtoTree. Faithfulness was measured on seed 42 only.
+- **Few seeds.** Three seeds for the CNN and ProtoPNet, one for ProtoTree and for the perturbation analysis.
 - **Redundant prototypes.** The stronger separation makes prototypes of a class alike: 80 prototypes, 20 to 23 distinct patches.
 - **Approximate boxes.** A box marks a position in a 7x7 grid, and each position sees a much larger area.
 - **Deletion and insertion are imperfect.** They show the model images unlike any it was trained on.
