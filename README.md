@@ -13,10 +13,11 @@ same patch. Images drawn at random, one per class.*
 
 ## Main findings
 
-1. **Prototype models are nearly as accurate as the CNN** on this dataset: ACC_PROTO for ProtoPNet and ACC_TREE for ProtoTree, against ACC_BASE.
+1. **Prototype models are nearly as accurate as the CNN** on this dataset: 98.99% for ProtoPNet against 99.15% (means over 3 seeds), and 98.68%
+   for ProtoTree (one seed).
 2. **Good accuracy can hide useless explanations.** With the reference loss weights, ProtoPNet was accurate, but its most similar prototype
-   belonged to the right class for only REF_NEAREST of test images, and several prototypes were empty background. A stronger
-   separation loss raised this to NEW_NEAREST.
+   belonged to the right class for only 27 to 44% of test images (3 seeds), and several prototypes were empty background. A stronger
+   separation loss raised this to 99%.
 3. **The usual way of drawing prototypes points at the wrong pixels.** It does worse than simply highlighting the centre of the image. Prototype
    Relevance Propagation (PRP), available in CaBRNet, corrects this.
 4. **On centred images, Grad-CAM cannot be shown to be faithful.** Its deletion and insertion scores look excellent, but a map that ignores the
@@ -29,10 +30,15 @@ that produced it. The tables below are printed by `python -m protomed.summarize`
 
 ### Classification (test set, 3,421 images)
 
-TABLE_CLASSIFICATION
+| Model | Accuracy (95% interval) | Balanced accuracy | Macro-F1 | Accuracy, mean ± std over 3 seeds (%) | Training |
+| --- | --- | --- | --- | --- | --- |
+| ResNet-18 (baseline) | 99.06% (98.74 to 99.36) | 99.21% | 99.23% | 99.15 ± 0.08 | 6 min |
+| ProtoPNet | 98.86% (98.51 to 99.21) | 98.92% | 98.94% | 98.99 ± 0.13 | 16 min |
+| ProtoPNet, reference loss weights | 98.66% (98.25 to 99.04) | 98.91% | 98.81% | 98.79 ± 0.12 | 16 min |
+| ProtoTree | 98.68% (98.30 to 99.04) | 98.81% | 98.76% | one seed only | 11 min |
 
 Intervals come from resampling the test images (seed 42). The last accuracy column repeats the training with seeds 42, 43 and 44.
-The differences between models are small compared with these variations.
+The CNN is ahead of ProtoPNet with every seed, but only by 0.16 points on average, about as much as one model varies between seeds.
 
 <img src="results/figures/baseline_confusion_matrix.png" width="49%"> <img src="results/figures/protopnet_confusion_matrix.png" width="49%">
 
@@ -40,7 +46,14 @@ Most errors of every model are between immature granulocytes and neutrophils, tw
 
 ### Quality of the prototypes
 
-TABLE_PROTOTYPES
+| Model | Seed | Nearest prototype of the right class | Purity | Distinct patches | On the image border | Error detection by similarity (AUROC) |
+| --- | --- | --- | --- | --- | --- | --- |
+| ProtoPNet, reference loss weights | 42 | 34.9% | 96.7% | 72 of 79 | 9 | 0.53 |
+| ProtoPNet, reference loss weights | 43 | 44.1% | 96.9% | 73 of 78 | 12 | 0.51 |
+| ProtoPNet, reference loss weights | 44 | 27.1% | 96.8% | 72 of 77 | 7 | 0.45 |
+| ProtoPNet | 42 | 98.9% | 98.9% | 23 of 80 | 8 | 0.92 |
+| ProtoPNet | 43 | 99.0% | 95.1% | 23 of 80 | 1 | 0.86 |
+| ProtoPNet | 44 | 99.1% | 100.0% | 20 of 80 | 1 | 0.93 |
 
 *Purity*: share of the right class among the 10 test images most similar to a prototype. *Error detection*: how well a low similarity separates
 wrong answers from right ones (0.5 = not at all). The CNN's softmax confidence scores 0.94 on its own errors, so prototypes make
@@ -48,15 +61,25 @@ doubt easier to read, not better detected.
 
 <img src="results/figures/protopnet_all_prototypes.jpg" width="45%">
 
-The whole ProtoPNet rests on 23 distinct cases, which a person can review on one page. The eosinophil row shows the main weakness: the
-prototypes are pure, but their boxes lie *beside* the cell.
+The whole ProtoPNet (seed 42) rests on 23 distinct cases, which a person can review on one page. The eosinophil row shows a weakness: the
+prototypes are pure, but their boxes lie *beside* the cell. This depends on the seed: 8 prototypes are on the image border with seed 42, and only 1
+with seeds 43 and 44.
 
 ### Are the explanations faithful?
 
 Deletion erases pixels from most to least important, and insertion restores them on a blurred image (800 test images). Two controls ignore the model: a
 random map and a centred Gaussian. The last column is paired image by image; above 0 means better than the centre control.
 
-TABLE_FAITHFULNESS
+| Model | Map | Deletion AUC (low is good) | Insertion AUC (high is good) | Insertion minus deletion, compared with the centre control |
+| --- | --- | --- | --- | --- |
+| ResNet-18 baseline | Grad-CAM | 0.284 (0.272 to 0.296) | 0.890 (0.883 to 0.897) | 0.005 (0.000 to 0.010) |
+| ResNet-18 baseline | Centre (control) | 0.263 (0.251 to 0.276) | 0.865 (0.856 to 0.873) | reference |
+| ResNet-18 baseline | Random (control) | 0.473 (0.457 to 0.490) | 0.545 (0.527 to 0.563) | -0.530 (-0.550 to -0.510) |
+| ProtoPNet | Grad-CAM | 0.258 (0.251 to 0.266) | 0.554 (0.536 to 0.573) | -0.304 (-0.330 to -0.278) |
+| ProtoPNet | Prototype similarity | 0.305 (0.292 to 0.317) | 0.821 (0.812 to 0.830) | -0.084 (-0.097 to -0.070) |
+| ProtoPNet | Prototype PRP | 0.243 (0.233 to 0.252) | 0.854 (0.846 to 0.861) | 0.011 (0.001 to 0.022) |
+| ProtoPNet | Centre (control) | 0.237 (0.221 to 0.253) | 0.837 (0.829 to 0.845) | reference |
+| ProtoPNet | Random (control) | 0.385 (0.373 to 0.396) | 0.470 (0.454 to 0.486) | -0.515 (-0.536 to -0.494) |
 
 ![Deletion and insertion curves](results/figures/faithfulness_curves.png)
 
@@ -64,7 +87,14 @@ CaBRNet's local perturbation analysis damages either the pixels that a map calls
 the prototype drops (343 test images). A good map gives high values for "important pixels" and low values for "other pixels". The other pixels
 cover a larger area, so the comparison between maps is more telling than the comparison between columns.
 
-TABLE_PERTURBATION
+| Perturbation | Prototype similarity: important pixels | Prototype similarity: other pixels | Prototype PRP: important pixels | Prototype PRP: other pixels |
+| --- | --- | --- | --- | --- |
+| blur | -3% | -8% | -8% | -9% |
+| brightness | 3% | 90% | 41% | 78% |
+| contrast | 28% | 81% | 52% | 47% |
+| distortion | 17% | 95% | 60% | 60% |
+| hue | 68% | 83% | 80% | 76% |
+| saturation | 6% | 58% | 20% | 28% |
 
 ### ProtoTree
 
@@ -132,7 +162,7 @@ memory and needs about 6 GB. Without a GPU, use [the Kaggle/Colab notebook](note
 - **Donors are unknown.** BloodMNIST does not say which images share a donor, so scores may be optimistic. Five test images are exact copies of
   training images.
 - **Few seeds.** Three seeds for the CNN and ProtoPNet, one for ProtoTree. Faithfulness was measured on seed 42 only.
-- **Redundant prototypes.** The stronger separation makes prototypes of a class alike: 80 prototypes, 23 distinct patches.
+- **Redundant prototypes.** The stronger separation makes prototypes of a class alike: 80 prototypes, 20 to 23 distinct patches.
 - **Approximate boxes.** A box marks a position in a 7x7 grid, and each position sees a much larger area.
 - **Deletion and insertion are imperfect.** They show the model images unlike any it was trained on.
 - **Colour matters.** Similarity reacts strongly to a hue shift, so another staining protocol could break the model.

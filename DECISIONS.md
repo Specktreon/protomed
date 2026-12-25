@@ -96,6 +96,8 @@ Each entry: what was chosen, what else was possible, and why.
 - **Alternatives not tried:** a cosine similarity, or a loss that pushes prototypes of the same class apart (as in TesNet).
   Neither is available in CaBRNet 1.2.
 - The reference model was also trained in full (`protopnet_reference`) and is reported next to the chosen one.
+- **Check with other seeds:** both settings were trained again with seeds 43 and 44. The nearest prototype has the right class for 27 to 44% of
+  test images with the reference weight, and for 99% with -0.3.
 
 ## 9. Faithfulness: how deletion and insertion are measured
 

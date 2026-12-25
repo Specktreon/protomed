@@ -109,11 +109,11 @@ Images in the galleries are drawn at random with a fixed seed.
 
 - For most classes the explanation is convincing: a basophil is matched with the granules of another basophil, a monocyte with
   the nucleus of another monocyte.
-- **Eosinophils are the counter-example.** Their prototypes are 100% pure, yet the box is *beside* the cell, on background or on
+- **Eosinophils are the counter-example (with this seed).** Their prototypes are 100% pure, yet the box is *beside* the cell, on background or on
   a red cell. The network does see the cell, because each position of the 7x7 grid looks at a much larger area than
   its box. But the picture shown to the user is misleading. The boxes must not be read as exact locations.
 - **On errors, similarity is low.** The median similarity is 7.2 for correct predictions and 0.7 for wrong ones. The model is
-  saying "I have no similar case". This separates right from wrong with an AUROC of 0.92. The baseline's plain softmax confidence
+  saying "I have no similar case". This separates right from wrong with an AUROC of 0.92 (0.86 and 0.93 with the other seeds). The baseline's plain softmax confidence
   does as well (0.94), so this is a readable signal, not a better one.
 
 **ProtoTree** (`python -m protomed.train_proto prototree`) reaches 98.68% test accuracy with only 15 prototypes in a tree of depth 4, and
@@ -155,9 +155,15 @@ on the same images.
   light blur has none. That fits stained cells, and it is a warning: a laboratory with another staining protocol could
   break the model.
 
-**Accuracy against interpretability.** Here the prototype models cost 0.2 to 0.4 points of accuracy, which is within the noise of one test
-set. But this dataset is easy, so the trade-off could be larger elsewhere. The real cost was elsewhere: tuning, checking
-prototypes one by one, and finding out that the display itself could mislead.
+**Accuracy against interpretability.** I repeated the CNN and ProtoPNet with three seeds. On average the CNN reaches 99.15% and ProtoPNet
+98.99%. The gap is small (0.16 points), but the CNN is ahead with every seed, so it is probably real. This dataset is easy, and the
+gap could be larger on a harder one. The biggest cost was elsewhere: tuning, checking prototypes one by one, and
+finding out that the display itself could mislead.
+
+**What the other seeds changed in my conclusions.** They confirm the main one: the nearest prototype has the right class for 27 to 44% of the images
+with the reference weights, and for 99% with mine. They correct another: with seed 42, all eosinophil prototypes are beside the cell
+(8 prototypes on the image border), but with seeds 43 and 44 there is only one border prototype. That weakness is
+possible, not systematic. With one seed I would have presented it as a rule.
 
 ## Step 7: the demo
 

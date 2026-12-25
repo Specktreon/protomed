@@ -1,0 +1,287 @@
+{
+  "model": "ProtoPNet (CaBRNet)",
+  "test": {
+    "n_images": 3421,
+    "accuracy": 0.9912306343174511,
+    "accuracy_ci95": [
+      0.9880152002338497,
+      0.994153756211634
+    ],
+    "balanced_accuracy": 0.9917013272091031,
+    "balanced_accuracy_ci95": [
+      0.9882096287121259,
+      0.9948692758808639
+    ],
+    "macro_f1": 0.9917736567785267,
+    "macro_f1_ci95": [
+      0.98844378322147,
+      0.9947719600994109
+    ],
+    "recall_per_class": {
+      "basophil": 0.9918032786885246,
+      "eosinophil": 1.0,
+      "erythroblast": 0.9935691318327974,
+      "immature granulocyte": 0.9844559585492227,
+      "lymphocyte": 0.9958847736625515,
+      "monocyte": 0.9859154929577465,
+      "neutrophil": 0.9819819819819819,
+      "platelet": 1.0
+    },
+    "confusion_matrix": [
+      [
+        242,
+        0,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0
+      ],
+      [
+        0,
+        624,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        309,
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        570,
+        0,
+        1,
+        8,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        242,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        3,
+        280,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        1,
+        9,
+        0,
+        1,
+        654,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        470
+      ]
+    ]
+  },
+  "stages": {
+    "best epoch": {
+      "val_accuracy": 0.9929906542056075,
+      "test_accuracy": 0.9912306343174511
+    },
+    "after push and pruning": {
+      "val_accuracy": 0.9929906542056075,
+      "test_accuracy": 0.9912306343174511
+    },
+    "after last-layer fine-tuning": {
+      "val_accuracy": 0.9929906542056075,
+      "test_accuracy": 0.9912306343174511
+    }
+  },
+  "num_prototypes": 80,
+  "train_minutes": 15.351615762710571,
+  "run": {
+    "command": "python -m protomed.train_proto protopnet --seed 44 --name protopnet_seed44",
+    "config": {
+      "model_arch": {
+        "top_arch": {
+          "module": "cabrnet.archs.protopnet.model",
+          "name": "ProtoPNet"
+        },
+        "extractor": {
+          "backbone": {
+            "arch": "resnet18",
+            "layer": "layer4",
+            "weights": "IMAGENET1K_V1"
+          },
+          "add_on": {
+            "init_mode": "XAVIER",
+            "conv1": {
+              "type": "Conv2d",
+              "params": {
+                "out_channels": 128,
+                "kernel_size": 1,
+                "bias": false
+              }
+            },
+            "sigmoid1": {
+              "type": "Sigmoid"
+            }
+          }
+        },
+        "similarity": {
+          "name": "ProtoPNetSimilarity"
+        },
+        "classifier": {
+          "module": "cabrnet.archs.protopnet.decision",
+          "name": "ProtoPNetClassifier",
+          "params": {
+            "num_classes": 8,
+            "num_proto_per_class": 10,
+            "proto_init_mode": "SHIFTED_NORMAL"
+          }
+        }
+      },
+      "training": {
+        "param_groups": {
+          "backbone": "extractor.convnet",
+          "addons": "extractor.add_on",
+          "prototypes": "classifier.prototypes",
+          "last_layer": "classifier.last_layer"
+        },
+        "optimizers": {
+          "warmup_optimizer": {
+            "type": "Adam",
+            "groups": {
+              "addons": {
+                "lr": 0.003,
+                "weight_decay": 0.001
+              },
+              "prototypes": {
+                "lr": 0.003
+              }
+            }
+          },
+          "joint_optimizer": {
+            "type": "Adam",
+            "groups": {
+              "backbone": {
+                "lr": 0.0001,
+                "weight_decay": 0.001
+              },
+              "addons": {
+                "lr": 0.003,
+                "weight_decay": 0.001
+              },
+              "prototypes": {
+                "lr": 0.003
+              }
+            },
+            "scheduler": {
+              "type": "StepLR",
+              "params": {
+                "step_size": 5,
+                "gamma": 0.3
+              }
+            }
+          },
+          "last_layer_optimizer": {
+            "type": "Adam",
+            "groups": {
+              "last_layer": {
+                "lr": 0.0001
+              }
+            }
+          }
+        },
+        "num_epochs": 25,
+        "periods": {
+          "warmup": {
+            "epoch_range": [
+              0,
+              4
+            ],
+            "freeze": [
+              "backbone",
+              "last_layer"
+            ],
+            "optimizers": [
+              "warmup_optimizer"
+            ],
+            "patience": Infinity
+          },
+          "main_training": {
+            "epoch_range": [
+              5,
+              24
+            ],
+            "freeze": [
+              "last_layer"
+            ],
+            "optimizers": [
+              "joint_optimizer"
+            ],
+            "patience": Infinity
+          }
+        },
+        "auxiliary_info": {
+          "loss_coefficients": {
+            "clustering": 0.8,
+            "separability": -0.3,
+            "regularization": 0.0001
+          },
+          "projection_config": {
+            "start_epoch": 9,
+            "frequency": 5,
+            "num_ft_epochs": 4
+          }
+        },
+        "epilogue": {
+          "num_nearest_patches": 6,
+          "pruning_threshold": 3,
+          "num_fine_tuning_epochs": 0
+        },
+        "final_finetuning": {
+          "num_epochs": 5,
+          "lr": 0.0001
+        }
+      }
+    },
+    "seed": 44,
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "git_commit": "bdd4777",
+    "finished_at": "2026-12-25T04:54:44+00:00",
+    "versions": {
+      "torch": "2.9.1+cu126",
+      "torchvision": "0.24.1+cu126",
+      "cabrnet": "1.2",
+      "scikit-learn": "1.5.2"
+    }
+  }
+}

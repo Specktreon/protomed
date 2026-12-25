@@ -1,7 +1,8 @@
 """Are the explanations faithful? Deletion and insertion curves (Petsiuk et al., RISE, 2018).
 
 Usage:  python -m protomed.faithfulness [--smoke]
-Writes: results/faithfulness.json, results/figures/faithfulness_curves.png
+        python -m protomed.faithfulness --models _seed43   # runs/baseline_seed43 and runs/protopnet_seed43
+Writes: results/faithfulness<models>.json, and results/figures/faithfulness_curves.png (default models only)
 
 Deletion:  replace pixels by the dataset mean, most important first. A faithful map makes the class probability
            collapse quickly, so a LOW area under the curve (AUC) is good.
@@ -25,8 +26,8 @@ from torchvision.transforms.functional import gaussian_blur
 
 from protomed import ROOT
 from protomed.gradcam import grad_cam, split_protopnet, split_resnet, to_rgb
-from protomed.prototypes import PROTOPNET_DIR, PrototypeSources, evidence_map, explain
-from protomed.train_baseline import CHECKPOINT, load_baseline
+from protomed.prototypes import PrototypeSources, evidence_map, explain
+from protomed.train_baseline import load_baseline
 from protomed.train_proto import load_proto
 from protomed.utils import get_device, provenance, results_dir, save_json, set_seed
 
@@ -125,12 +126,14 @@ def main() -> None:
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--device", default="auto")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--models", default="", help="suffix of the run names to evaluate, e.g. _seed43")
     parser.add_argument("--per-class", type=int, default=100, help="test images per class")
     args = parser.parse_args()
 
     device = get_device(args.device)
     set_seed(args.seed)
-    directory, checkpoint = PROTOPNET_DIR, CHECKPOINT
+    directory = ROOT / "runs" / f"protopnet{args.models}" / "final"
+    checkpoint = ROOT / "runs" / f"baseline{args.models}" / "model.pth"
     if args.smoke:
         args.per_class = 1
         directory = ROOT / "runs" / "smoke" / "protopnet" / "final"
@@ -205,8 +208,9 @@ def main() -> None:
         "mean_curves": {n: {m: {k: c.round(4).tolist() for k, c in v.items()} for m, v in ms.items()}
                         for n, ms in mean_curves.items()},
         "run": provenance({"per_class": args.per_class, "protopnet": str(directory.relative_to(ROOT))}, args.seed, device),
-    }, out / "faithfulness.json")
-    plot_curves(mean_curves, out / "figures" / "faithfulness_curves.png")
+    }, out / f"faithfulness{args.models}.json")
+    if not args.models:
+        plot_curves(mean_curves, out / "figures" / "faithfulness_curves.png")
     for name, methods in results.items():
         for method, r in methods.items():
             print(f"{name:20s} {method:22s} del {r['deletion_auc']['mean']:.3f}  ins {r['insertion_auc']['mean']:.3f}")

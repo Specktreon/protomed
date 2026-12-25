@@ -26,7 +26,7 @@ def load(name: str) -> dict | None:
 def spread(values: list[float]) -> str:
     """Mean and standard deviation in %, over the seeds."""
     if len(values) < 2:
-        return "not run"
+        return "one seed only"
     return f"{100 * np.mean(values):.2f} ± {100 * np.std(values, ddof=1):.2f}"
 
 
@@ -69,7 +69,8 @@ def faithfulness() -> str:
 
     if not (results := load("faithfulness")):
         return "not run\n"
-    rows = [[model, method, cell(r["deletion_auc"]), cell(r["insertion_auc"]), cell(r["gain_over_centre"])]
+    rows = [[model, method, cell(r["deletion_auc"]), cell(r["insertion_auc"]),
+             "reference" if method.startswith("Centre") else cell(r["gain_over_centre"])]
             for model, methods in results["results"].items() for method, r in methods.items()]
     return table(["Model", "Map", "Deletion AUC (low is good)", "Insertion AUC (high is good)",
                   "Insertion minus deletion, compared with the centre control"], rows)
