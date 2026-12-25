@@ -11,12 +11,14 @@ import copy
 import hashlib
 import urllib.request
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 import numpy as np
+import torch
+import torch.nn.functional as F
 from cabrnet.core.utils.data import DatasetManager
 from PIL import Image
-from torch.utils.data import DataLoader, Dataset
+from torch.utils.data import Dataset
 
 from protomed import ROOT
 
@@ -67,14 +69,10 @@ class BloodMNIST(Dataset):
 
     @property
     def images(self) -> np.ndarray:
-        # Opened on first use, so each dataloader worker maps the file itself
+        # Opened on first use: only the pages that are read take memory
         if self._images is None:
             self._images = np.load(self.images_path, mmap_mode="r")
         return self._images
-
-    def __getstate__(self) -> dict[str, Any]:
-        # Pickling a memmap would copy the whole array (1.8 GB) into every worker on Windows
-        return {**self.__dict__, "_images": None}
 
     def __len__(self) -> int:
         return len(self.labels)
@@ -89,14 +87,73 @@ class BloodMNIST(Dataset):
         return image, label
 
 
+class GPULoader:
+    """Dataloader that keeps a whole split in device memory as uint8 and prepares the batches there.
+
+    Python worker processes were the bottleneck on the laptop used here (see DECISIONS.md). This class offers what
+    CaBRNet and the training code need from a dataloader: iteration, ``len``, ``dataset`` and ``batch_size``.
+    """
+
+    def __init__(self, dataset: Dataset, images: torch.Tensor, labels: torch.Tensor, config: dict[str, Any]) -> None:
+        self.dataset = dataset
+        self.images, self.labels = images, labels
+        self.batch_size = config["batch_size"]
+        self.shuffle = config["shuffle"]
+        self.drop_last = config.get("drop_last", False)
+        self.augment = config.get("augment")
+        transform = config["params"]["transform"]
+        self.size = transform["resize"]["params"]["size"]
+        self.mean, self.std = (
+            torch.tensor(transform["normalize"]["params"][key], device=images.device).view(1, 3, 1, 1)
+            for key in ("mean", "std")
+        )
+
+    def __len__(self) -> int:
+        n = len(self.labels)
+        return n // self.batch_size if self.drop_last else -(-n // self.batch_size)
+
+    def __iter__(self) -> Iterator[tuple[torch.Tensor, torch.Tensor]]:
+        n = len(self.labels)
+        order = torch.randperm(n) if self.shuffle else torch.arange(n)
+        order = order.to(self.images.device)
+        for i in range(len(self)):
+            index = order[i * self.batch_size : (i + 1) * self.batch_size]
+            x = self.images[index].permute(0, 3, 1, 2).float() / 255
+            if list(x.shape[-2:]) != list(self.size):
+                x = F.interpolate(x, size=self.size, mode="bilinear", antialias=True, align_corners=False)
+            if self.augment:
+                x = augment(x, **self.augment)
+            yield (x - self.mean) / self.std, self.labels[index]
+
+
+def augment(x: torch.Tensor, min_area: float, jitter: float) -> torch.Tensor:
+    """Random crop-and-resize, horizontal and vertical flips, brightness / contrast / saturation, per image."""
+    n, device = len(x), x.device
+
+    def uniform(low: float, high: float) -> torch.Tensor:
+        return torch.rand(n, device=device) * (high - low) + low
+
+    # One affine transform per image: zoom into a random window, mirrored or not along each axis
+    zoom = uniform(min_area, 1.0).sqrt()
+    theta = torch.zeros(n, 2, 3, device=device)
+    for axis in (0, 1):
+        theta[:, axis, axis] = zoom * (torch.rand(n, device=device) < 0.5).float().mul(2).sub(1)
+        theta[:, axis, 2] = uniform(-1, 1) * (1 - zoom)
+    x = F.grid_sample(x, F.affine_grid(theta, list(x.shape), align_corners=False), align_corners=False)
+
+    brightness, contrast, saturation = (uniform(1 - jitter, 1 + jitter).view(-1, 1, 1, 1) for _ in range(3))
+    x = x * brightness
+    x = (x - x.mean(dim=(1, 2, 3), keepdim=True)) * contrast + x.mean(dim=(1, 2, 3), keepdim=True)
+    grey = x.mean(dim=1, keepdim=True)
+    return ((x - grey) * saturation + grey).clamp(0, 1)
+
+
 def smoke_dataset_config(config: dict[str, Any], image_size: int = 64) -> dict[str, Any]:
-    """Shrink a dataset configuration: small images, small batches, no worker processes."""
+    """Shrink a dataset configuration: small images and small batches."""
     config = copy.deepcopy(config)
     for split in config.values():
-        split.update(batch_size=8, num_workers=0)
-        for op in split["params"]["transform"].values():
-            if "size" in op.get("params", {}):
-                op["params"]["size"] = [image_size, image_size]
+        split["batch_size"] = 8
+        split["params"]["transform"]["resize"]["params"]["size"] = [image_size, image_size]
     return config
 
 
@@ -108,9 +165,21 @@ def sampling_ratio(config: dict[str, Any], smoke: bool) -> int:
     return max(1, len(BloodMNIST(params["root"], params["split"])) // 48)
 
 
-def get_dataloaders(config: dict[str, Any], smoke: bool = False) -> dict[str, DataLoader]:
-    """Build the dataloaders with CaBRNet, so that every model sees exactly the same data pipeline."""
-    return DatasetManager.get_dataloaders(config=config, sampling_ratio=sampling_ratio(config, smoke))
+def get_dataloaders(config: dict[str, Any], device: str, smoke: bool = False) -> dict[str, GPULoader]:
+    """One loader per split. CaBRNet builds the datasets, so every model sees exactly the same images."""
+    ratio = sampling_ratio(config, smoke)
+    datasets = DatasetManager.get_datasets(config=config, sampling_ratio=ratio)
+    cache: dict[str, tuple[torch.Tensor, torch.Tensor]] = {}  # train_set and projection_set share their images
+    loaders = {}
+    for name, split_config in config.items():
+        split = split_config["params"]["split"]
+        if split not in cache:
+            source = BloodMNIST(split_config["params"]["root"], split)
+            chunks = range(0, len(source), 512 * ratio)
+            images = [torch.tensor(source.images[i : i + 512 * ratio : ratio], device=device) for i in chunks]
+            cache[split] = torch.cat(images), torch.tensor(source.labels[::ratio], device=device)
+        loaders[name] = GPULoader(datasets[name]["dataset"], *cache[split], split_config)
+    return loaders
 
 
 def download(size: int = 224, data_dir: Path = DATA_DIR) -> Path:

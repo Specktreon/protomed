@@ -95,7 +95,7 @@ def main() -> None:
     shutil.rmtree(run_dir, ignore_errors=True)
     config_record = {"model_arch": load_yaml(ROOT / "configs" / args.arch / "model_arch.yml"), "training": training}
 
-    loaders = get_dataloaders(data_config, smoke=args.smoke)
+    loaders = get_dataloaders(data_config, device, args.smoke)
     model = CaBRNet.build_from_config(config=model_config, seed=args.seed)
     model.register_training_params(training)
     start = time.time()

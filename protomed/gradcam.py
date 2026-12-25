@@ -85,7 +85,7 @@ def main() -> None:
         for split in config.values():
             split["params"]["root"] = args.data_root
     model = load_baseline(device, checkpoint)
-    loader = get_dataloaders(config, smoke=args.smoke)["test_set"]
+    loader = get_dataloaders(config, device, args.smoke)["test_set"]
     labels, preds = predict(model, loader, device)
 
     # Random choice with a fixed seed: the examples are not hand-picked

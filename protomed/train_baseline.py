@@ -81,7 +81,7 @@ def main() -> None:
         for split in data_config.values():
             split["params"]["root"] = args.data_root
 
-    loaders = get_dataloaders(data_config, smoke=args.smoke)
+    loaders = get_dataloaders(data_config, device, args.smoke)
     model = build_baseline(config["arch"], config["weights"]).to(device)
     start = time.time()
     history = train(model, loaders, config, device, checkpoint)
