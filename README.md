@@ -6,7 +6,7 @@ A standard CNN can name a blood cell with 99% accuracy without giving a reason. 
 pointing at known cases ("this cell looks like that one"), using [CaBRNet](https://github.com/aiser-team/cabrnet), the case-based
 reasoning library of CEA List. It compares them with a CNN explained by Grad-CAM, and tests whether the explanations can be trusted.
 
-![Test images explained by their closest training cases](results/figures/protopnet_gallery.png)
+![Test images explained by their closest training cases](results/figures/protopnet_gallery.jpg)
 
 *Each row: a test image, then up to three training cases that add most to the predicted class. "x9" means that nine prototypes hold the
 same patch. Images drawn at random, one per class.*
@@ -46,7 +46,7 @@ TABLE_PROTOTYPES
 wrong answers from right ones (0.5 = not at all). The CNN's softmax confidence scores 0.94 on its own errors, so prototypes make
 doubt easier to read, not better detected.
 
-<img src="results/figures/protopnet_all_prototypes.png" width="45%">
+<img src="results/figures/protopnet_all_prototypes.jpg" width="45%">
 
 The whole ProtoPNet rests on 23 distinct cases, which a person can review on one page. The eosinophil row shows the main weakness: the
 prototypes are pure, but their boxes lie *beside* the cell.
@@ -75,7 +75,7 @@ erythroblast, 3 immature granulocyte, 4 lymphocyte, 5 monocyte, 6 neutrophil, 7 
 
 ### Grad-CAM on the baseline
 
-![Grad-CAM on correct and wrong predictions](results/figures/gradcam_correct_and_wrong.png)
+![Grad-CAM on correct and wrong predictions](results/figures/gradcam_correct_and_wrong.jpg)
 
 ## Method
 

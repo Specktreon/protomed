@@ -1,7 +1,7 @@
 """Grad-CAM (Selvaraju et al., 2017), and the figure of correct and wrong baseline predictions.
 
 Usage:  python -m protomed.gradcam [--smoke]
-Writes: results/figures/gradcam_correct_and_wrong.png
+Writes: results/figures/gradcam_correct_and_wrong.jpg
 """
 
 import argparse
@@ -107,8 +107,8 @@ def main() -> None:
             axes[2 * row + 1, col].imshow(overlay(image, cam))
     fig.suptitle("Baseline predictions and Grad-CAM for the predicted class (yellow = strong evidence)",
                  fontsize=11, x=0.01, ha="left")
-    path = results_dir(args.smoke) / "figures" / "gradcam_correct_and_wrong.png"
-    fig.savefig(path)
+    path = results_dir(args.smoke) / "figures" / "gradcam_correct_and_wrong.jpg"
+    fig.savefig(path, pil_kwargs={"quality": 88})
     print(f"{len(rows['Correct'])} correct, {len(rows['Wrong'])} wrong. Saved {path}")
 
 

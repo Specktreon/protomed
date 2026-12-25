@@ -1,9 +1,9 @@
 """Explanations given by the ProtoPNet model itself: which training patches does this image look like?
 
 Usage:  python -m protomed.prototypes [--name protopnet] [--smoke]
-Writes: results/figures/<name>_gallery.png         test images with their closest prototypes
-        results/figures/<name>_gallery_errors.png  same, for misclassified images
-        results/figures/<name>_all_prototypes.png  every prototype of the model
+Writes: results/figures/<name>_gallery.jpg         test images with their closest prototypes
+        results/figures/<name>_gallery_errors.jpg  same, for misclassified images
+        results/figures/<name>_all_prototypes.jpg  every prototype of the model
         results/<name>_prototypes.json             purity and diversity of the prototypes
 """
 
@@ -149,7 +149,7 @@ def plot_gallery(model: CaBRNet, sources: PrototypeSources, indices: list[int], 
             that.set_title(f"...that\nprototype {match.proto_idx}{copies}\n{CLASS_NAMES[match.class_idx]}",
                            fontsize=8, loc="left")
     fig.tight_layout()
-    fig.savefig(path)
+    fig.savefig(path, pil_kwargs={"quality": 88})
     plt.close(fig)
 
 
@@ -172,7 +172,7 @@ def plot_all_prototypes(model: CaBRNet, sources: PrototypeSources, purity: dict[
         row[0].text(0, 1.17, name, transform=row[0].transAxes, fontsize=9, weight="bold")
     fig.suptitle("Prototypes by class: matched position (box), number of copies, purity on test images",
                  fontsize=9, x=0.01, ha="left")
-    fig.savefig(path)
+    fig.savefig(path, pil_kwargs={"quality": 88})
     plt.close(fig)
 
 
@@ -275,10 +275,10 @@ def main() -> None:
                if len(ids := np.flatnonzero((labels == c) & (preds == c)))]
     wrong = rng.permutation(np.flatnonzero(labels != preds))[:8].tolist()
     figures = out / "figures"
-    plot_all_prototypes(model, sources, stats["purity_top10"], grid, figures / f"{args.name}_all_prototypes.png")
+    plot_all_prototypes(model, sources, stats["purity_top10"], grid, figures / f"{args.name}_all_prototypes.jpg")
     for indices, name in ((correct, "gallery"), (wrong, "gallery_errors")):
         if indices:
-            plot_gallery(model, sources, indices, figures / f"{args.name}_{name}.png", device)
+            plot_gallery(model, sources, indices, figures / f"{args.name}_{name}.jpg", device)
 
 
 if __name__ == "__main__":

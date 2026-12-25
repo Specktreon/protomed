@@ -118,14 +118,14 @@
     }
   },
   "run": {
-    "command": "python -m protomed.prototypes",
+    "command": "python -m protomed.prototypes --name protopnet",
     "config": {
       "checkpoint": "runs\\protopnet\\final"
     },
     "seed": 42,
     "device": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
-    "git_commit": "c0b6f0a",
-    "finished_at": "2026-12-25T03:20:17+00:00",
+    "git_commit": "e05b00d",
+    "finished_at": "2026-12-25T04:12:21+00:00",
     "versions": {
       "torch": "2.9.1+cu126",
       "torchvision": "0.24.1+cu126",

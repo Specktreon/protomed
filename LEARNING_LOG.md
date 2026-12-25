@@ -52,7 +52,7 @@ network already knows edges, textures and shapes, so it needs less medical data.
 ## Step 3: Grad-CAM
 
 **What I did.** I wrote Grad-CAM in `protomed/gradcam.py` and checked it against the Captum library (the maps are identical, see
-`tests/test_models.py`). The figure `results/figures/gradcam_correct_and_wrong.png` shows 6 correct and 6 wrong predictions,
+`tests/test_models.py`). The figure `results/figures/gradcam_correct_and_wrong.jpg` shows 6 correct and 6 wrong predictions,
 chosen at random with a fixed seed.
 
 **What it means.**
@@ -93,7 +93,7 @@ values in short trainings, looking only at validation images, and took -0.3 inst
 - The push costs almost nothing now, because prototypes were already next to real patches.
 - The price is redundancy: 80 prototypes hold only 23 different patches. All 10 platelet prototypes are the same one. The
   separation cost squeezes each class into a small region. In a way this helps: the whole model can be checked by a person
-  on one page (`results/figures/protopnet_all_prototypes.png`).
+  on one page (`results/figures/protopnet_all_prototypes.jpg`).
 
 **A bug found in CaBRNet 1.2.** After pruning, the library fine-tunes the last layer, but the optimizer still holds the old layer, so
 nothing changes. I do this step myself (DECISIONS.md, entry 7). For the reference model it recovers accuracy from 97.16%
