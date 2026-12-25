@@ -48,7 +48,7 @@ Most errors of every model are between immature granulocytes and neutrophils, tw
 
 | Model | Seed | Nearest prototype of the right class | Purity | Distinct patches | On the image border | Error detection by similarity (AUROC) |
 | --- | --- | --- | --- | --- | --- | --- |
-| ProtoPNet, reference loss weights | 42 | 34.9% | 96.7% | 72 of 79 | 9 | 0.53 |
+| ProtoPNet, reference loss weights | 42 | 35.0% | 96.6% | 72 of 79 | 9 | 0.54 |
 | ProtoPNet, reference loss weights | 43 | 44.1% | 96.9% | 73 of 78 | 12 | 0.51 |
 | ProtoPNet, reference loss weights | 44 | 27.1% | 96.8% | 72 of 77 | 7 | 0.45 |
 | ProtoPNet | 42 | 98.9% | 98.9% | 23 of 80 | 8 | 0.92 |

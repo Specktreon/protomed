@@ -99,21 +99,21 @@
   },
   "warning_signals": {
     "protopnet_similarity": {
-      "median_when_correct": 7.163062572479248,
-      "median_when_wrong": 0.7061887383460999,
-      "auroc": 0.9190889930097499,
+      "median_when_correct": 7.167991638183594,
+      "median_when_wrong": 0.7069628834724426,
+      "auroc": 0.9194453289663226,
       "num_wrong": 39
     },
     "protopnet_softmax": {
       "median_when_correct": 1.0,
-      "median_when_wrong": 0.9928390383720398,
-      "auroc": 0.8257175999636083,
+      "median_when_wrong": 0.9928613305091858,
+      "auroc": 0.825710018347511,
       "num_wrong": 39
     },
     "baseline_softmax": {
-      "median_when_correct": 0.9997902512550354,
-      "median_when_wrong": 0.8084473609924316,
-      "auroc": 0.9368406978459722,
+      "median_when_correct": 0.9997900128364563,
+      "median_when_wrong": 0.808047890663147,
+      "auroc": 0.9368176453231042,
       "num_wrong": 32
     }
   },
@@ -123,9 +123,9 @@
       "checkpoint": "runs\\protopnet\\final"
     },
     "seed": 42,
-    "device": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
-    "git_commit": "fe92c18",
-    "finished_at": "2026-12-25T04:12:21+00:00",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "git_commit": "3825109",
+    "finished_at": "2026-12-25T05:27:16+00:00",
     "versions": {
       "torch": "2.9.1+cu126",
       "torchvision": "0.24.1+cu126",
