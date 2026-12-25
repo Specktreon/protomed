@@ -236,4 +236,9 @@ app.py          Gradio demo
 - **Images** shown here: BloodMNIST, from MedMNIST v2 (Yang et al., Scientific Data, 2023), CC BY 4.0. Original data: Acevedo et al., Data in
   Brief, 2020.
 
+## License
+
+The code is under the [MIT license](LICENSE). The cell images in the figures come from BloodMNIST and stay under CC BY 4.0. CaBRNet is a separate
+dependency with its own license (LGPL).
+
 Developed with the help of an AI assistant (Claude), as the commit history shows.
