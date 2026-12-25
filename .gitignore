@@ -17,3 +17,4 @@ __pycache__/
 .ipynb_checkpoints/
 .gradio/
 .DS_Store
+.graphviz/

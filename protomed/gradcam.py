@@ -61,9 +61,10 @@ def to_rgb(x: torch.Tensor) -> np.ndarray:
     return (x.cpu().numpy().transpose(1, 2, 0) * STD + MEAN).clip(0, 1)
 
 
-def overlay(image: np.ndarray, heatmap: np.ndarray, alpha: float = 0.45) -> np.ndarray:
-    """Blend a heatmap over an RGB image in [0, 1]. Viridis: ordered lightness, readable by colour-blind readers."""
-    return (1 - alpha) * image + alpha * plt.get_cmap("viridis")(normalize_map(heatmap))[..., :3]
+def overlay(image: np.ndarray, heatmap: np.ndarray, strength: float = 0.75) -> np.ndarray:
+    """Blend a heatmap over an RGB image in [0, 1]. Opacity follows the evidence: untouched pixels = no evidence."""
+    heat = normalize_map(heatmap)[..., None]
+    return (1 - strength * heat) * image + strength * heat * plt.get_cmap("viridis")(heat[..., 0])[..., :3]
 
 
 def main() -> None:
@@ -91,7 +92,8 @@ def main() -> None:
     # Random choice with a fixed seed: the examples are not hand-picked
     rng = np.random.default_rng(args.seed)
     rows = {"Correct": np.flatnonzero(labels == preds), "Wrong": np.flatnonzero(labels != preds)}
-    fig, axes = plt.subplots(4, args.n, figsize=(2.1 * args.n, 9.6), dpi=130, squeeze=False)
+    fig, axes = plt.subplots(4, args.n, figsize=(2.1 * args.n, 9.8), dpi=130, squeeze=False,
+                             layout="constrained")
     for ax in axes.flat:
         ax.axis("off")
     for row, (kind, indices) in enumerate(rows.items()):
@@ -105,7 +107,6 @@ def main() -> None:
             axes[2 * row + 1, col].imshow(overlay(image, cam))
     fig.suptitle("Baseline predictions and Grad-CAM for the predicted class (yellow = strong evidence)",
                  fontsize=11, x=0.01, ha="left")
-    fig.tight_layout()
     path = results_dir(args.smoke) / "figures" / "gradcam_correct_and_wrong.png"
     fig.savefig(path)
     print(f"{len(rows['Correct'])} correct, {len(rows['Wrong'])} wrong. Saved {path}")

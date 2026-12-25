@@ -161,37 +161,41 @@ def plot_all_prototypes(model: CaBRNet, sources: PrototypeSources, purity: dict[
 
 
 @torch.no_grad()
-def collect(model: CaBRNet, sources: PrototypeSources, device: str) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
-    """Labels, predictions and the similarity of every prototype for all test images, plus the feature map side."""
+def collect(model: CaBRNet, loader, device: str) -> tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+    """Labels, predictions, similarity of every prototype for all images (N, P), and the side of the feature map."""
     labels, preds, scores, grid = [], [], [], 0
-    for x, y in torch.utils.data.DataLoader(sources.test_set, batch_size=64):
+    for x, y in loader:
         maps = model.similarities(x.to(device))
         grid = maps.shape[-1]
         best = maps.flatten(2).max(dim=2).values
         scores.append(best.cpu())
         preds.append((best @ model.classifier.last_layer.weight.t()).argmax(dim=1).cpu())
-        labels.append(y)
+        labels.append(y.cpu())
     return torch.cat(labels).numpy(), torch.cat(preds).numpy(), torch.cat(scores).numpy(), grid
 
 
-def prototype_statistics(model: CaBRNet, sources: PrototypeSources, labels: np.ndarray, scores: np.ndarray,
-                         top: int = 10) -> dict[str, Any]:
-    """Two simple checks of prototype quality.
+def prototype_statistics(model: CaBRNet, projection_info: list[dict], labels: np.ndarray, scores: np.ndarray,
+                         grid: int, top: int = 10) -> dict[str, Any]:
+    """Simple checks of prototype quality.
 
-    Purity: among the ``top`` test images most similar to a prototype, the share that belongs to its class.
-    Diversity: how many distinct training patches and images the prototypes really use after the push step.
+    Purity: among the ``top`` images most similar to a prototype, the share that belongs to its class.
+    Own-class nearest: share of images whose most similar prototype belongs to their own class.
+    Diversity: how many distinct training patches and images the prototypes use after the push step.
+    Border: prototypes taken from the outer ring of the feature map, where there is usually no cell to look at.
     """
     owner = model.prototype_class_mapping.argmax(axis=1)
     purity = {}
     for p in range(model.num_prototypes):
         nearest = np.argsort(-scores[:, p])[:top]
         purity[p] = float((labels[nearest] == owner[p]).mean())
-    patches = [(int(i["img_idx"]), int(i["h"]), int(i["w"])) for i in sources.info.values()]
+    patches = [(int(i["img_idx"]), int(i["h"]), int(i["w"])) for i in projection_info]
     return {
         "num_prototypes": model.num_prototypes,
+        "prototypes_per_class": {n: int(c) for n, c in zip(CLASS_NAMES, model.prototype_class_mapping.sum(axis=0))},
         "distinct_patches": len(set(patches)),
         "distinct_images": len({p[0] for p in patches}),
-        "prototypes_per_class": {n: int(c) for n, c in zip(CLASS_NAMES, model.prototype_class_mapping.sum(axis=0))},
+        "border_prototypes": sum(h in (0, grid - 1) or w in (0, grid - 1) for _, h, w in patches),
+        "own_class_nearest": float((owner[scores.argmax(axis=1)] == labels).mean()),
         f"mean_purity_top{top}": float(np.mean(list(purity.values()))),
         f"purity_top{top}": purity,
     }
@@ -207,8 +211,9 @@ def main() -> None:
     device = get_device(args.device)
     directory = ROOT / "runs" / "smoke" / "protopnet" / "final" if args.smoke else PROTOPNET_DIR
     model, sources = load_proto(directory, device), PrototypeSources(directory, args.smoke)
-    labels, preds, scores, grid = collect(model, sources, device)
-    stats = prototype_statistics(model, sources, labels, scores)
+    test_loader = torch.utils.data.DataLoader(sources.test_set, batch_size=64)
+    labels, preds, scores, grid = collect(model, test_loader, device)
+    stats = prototype_statistics(model, list(sources.info.values()), labels, scores, grid)
     out = results_dir(args.smoke)
     save_json({**stats, "run": provenance({"checkpoint": str(directory.relative_to(ROOT))}, args.seed, device)},
               out / "prototypes.json")
