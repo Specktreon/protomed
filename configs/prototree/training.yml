@@ -1,0 +1,31 @@
+# ProtoTree training in CaBRNet's format. Leaf distributions are updated by CaBRNet without gradients.
+param_groups:
+  backbone: extractor.convnet
+  add_on_layers: extractor.add_on
+  prototypes: classifier.prototypes
+
+optimizers:
+  main_optimizer:
+    type: AdamW
+    groups:
+      backbone: {lr: 0.0001}
+      add_on_layers: {lr: 0.001}
+      prototypes: {lr: 0.001}
+    params: {lr: 0.001, eps: 0.0000001}
+    scheduler:
+      type: MultiStepLR
+      params: {milestones: [10, 14, 17], gamma: 0.5}
+
+num_epochs: 20
+
+periods:
+  warmup:
+    epoch_range: [0, 2]
+    freeze: backbone
+    optimizers: main_optimizer
+  main_training:
+    epoch_range: [3, 19]
+    optimizers: main_optimizer
+
+epilogue:  # push, then pruning of leaves that are close to a uniform distribution
+  pruning_threshold: 0.15

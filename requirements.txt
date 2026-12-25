@@ -1,0 +1,42 @@
+# Python 3.12 (CaBRNet 1.2 needs >=3.10, <3.13). Install in this order:
+#   1. optional, NVIDIA GPU:  pip install torch==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cu126
+#   2. pip install -r requirements.txt
+#   3. pip install --no-deps cabrnet==1.2
+# Step 3 uses --no-deps because CaBRNet's dependency pacmap needs `annoy`, which has no Windows wheel (it needs a C++
+# compiler). It only serves CaBRNet's latent space plot, which this project does not use. CaBRNet's other dependencies
+# are listed below. requirements-lock.txt holds the full `pip freeze` of the environment that produced the results.
+torch==2.9.1
+torchvision==0.24.1
+numpy==2.5.5
+scipy==1.18.1
+pandas==2.3.3
+scikit-learn==1.5.2
+matplotlib==3.11.2
+PyYAML==6.0.5
+pillow==10.4.0
+
+# needed by CaBRNet
+captum==0.9.0
+graphviz==0.21
+loguru==0.8.0
+onnx==1.19.1
+onnx_graphsurgeon==0.5.8
+onnxruntime==1.19.2
+opencv-python-headless==5.1.0.95
+optuna==3.6.2
+py-cpuinfo==9.0.0
+ray[tune]==2.34.0
+tensorboard==2.22.0
+thop==0.1.1.post2209072238
+tqdm==4.70.2
+zenodo-get==3.2.0
+
+# demo (gradio 4.43 is the version CaBRNet asks for; it breaks with newer huggingface_hub and pydantic)
+gradio==4.43.0
+huggingface_hub==0.25.2
+pydantic==2.10.6
+
+# notebooks and tests
+ipykernel==7.4.0
+nbconvert==7.18.0
+pytest==9.2.0

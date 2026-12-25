@@ -1,0 +1,58 @@
+# ProtoPNet training in CaBRNet's format. Same loss weights and learning rates as CaBRNet's reference
+# configs (CUB-200, CIFAR-10), with a schedule shortened to 25 epochs.
+param_groups:
+  backbone: extractor.convnet
+  addons: extractor.add_on
+  prototypes: classifier.prototypes
+  last_layer: classifier.last_layer
+
+optimizers:
+  warmup_optimizer:
+    type: Adam
+    groups:
+      addons: {lr: 0.003, weight_decay: 0.001}
+      prototypes: {lr: 0.003}
+  joint_optimizer:
+    type: Adam
+    groups:
+      backbone: {lr: 0.0001, weight_decay: 0.001}
+      addons: {lr: 0.003, weight_decay: 0.001}
+      prototypes: {lr: 0.003}
+    scheduler:
+      type: StepLR
+      params: {step_size: 5, gamma: 0.3}
+  last_layer_optimizer:
+    type: Adam
+    groups:
+      last_layer: {lr: 0.0001}
+
+num_epochs: 25
+
+periods:
+  warmup:  # phase 1: only the add-on layers and the prototypes learn
+    epoch_range: [0, 4]
+    freeze: [backbone, last_layer]
+    optimizers: warmup_optimizer
+  main_training:  # phase 2: the backbone learns too
+    epoch_range: [5, 24]
+    freeze: last_layer
+    optimizers: joint_optimizer
+
+auxiliary_info:
+  loss_coefficients:
+    clustering: 0.8
+    separability: -0.08
+    regularization: 0.0001
+  projection_config:  # phase 3: push at epochs 9, 14, 19 and 24, each followed by last-layer fine-tuning
+    start_epoch: 9
+    frequency: 5
+    num_ft_epochs: 4
+
+epilogue:  # final push, then pruning of prototypes whose nearest patches come from other classes
+  num_nearest_patches: 6
+  pruning_threshold: 3
+  num_fine_tuning_epochs: 0  # done by protomed/train_proto.py instead, see DECISIONS.md
+
+final_finetuning:  # read by protomed/train_proto.py, ignored by CaBRNet
+  num_epochs: 5
+  lr: 0.0001

@@ -1,0 +1,8 @@
+# CaBRNet patch visualisation with Prototype Relevance Propagation: pixel-level, needs one backward pass.
+attribution:
+  type: prp
+  params:
+    normalize: true
+view:
+  type: bbox_to_percentile
+  params: {percentile: 0.7, thickness: 2}

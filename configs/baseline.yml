@@ -1,0 +1,6 @@
+# Standard CNN: ResNet-18 pretrained on ImageNet, fine-tuned end to end.
+arch: resnet18
+weights: IMAGENET1K_V1
+num_epochs: 12
+lr: 0.0001
+weight_decay: 0.001

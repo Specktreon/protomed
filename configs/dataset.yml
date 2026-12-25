@@ -1,0 +1,58 @@
+# Shared by the CNN baseline, ProtoPNet and ProtoTree (CaBRNet dataset format).
+# train_set: augmented. projection_set: the same training images without augmentation, used by the push step.
+# val_set: model selection only. test_set: final numbers only.
+train_set:
+  module: protomed.data
+  name: BloodMNIST
+  params:
+    root: data/bloodmnist_224
+    split: train
+    transform:
+      crop:
+        type: RandomResizedCrop
+        params: {size: [224, 224], scale: [0.8, 1.0], ratio: [0.9, 1.1]}
+      hflip:
+        type: RandomHorizontalFlip
+      vflip:
+        type: RandomVerticalFlip
+      jitter:
+        type: ColorJitter
+        params: {brightness: 0.1, contrast: 0.1, saturation: 0.1}
+      to_tensor:
+        type: ToTensor
+      normalize: &normalize
+        type: Normalize
+        params: {mean: [0.485, 0.456, 0.406], std: [0.229, 0.224, 0.225]}
+  batch_size: 64
+  shuffle: true
+  drop_last: true
+  num_workers: 4
+  pin_memory: true
+
+projection_set: &eval
+  module: protomed.data
+  name: BloodMNIST
+  params:
+    root: data/bloodmnist_224
+    split: train
+    transform: &eval_transform
+      resize:
+        type: Resize
+        params: {size: [224, 224]}
+      to_tensor:
+        type: ToTensor
+      normalize: *normalize
+  batch_size: 64
+  shuffle: false  # must stay false: CaBRNet stores the index of each prototype's source image
+  num_workers: 4
+  pin_memory: true
+
+val_set:
+  <<: *eval
+  params: {root: data/bloodmnist_224, split: val, transform: *eval_transform}
+  num_workers: 2
+
+test_set:
+  <<: *eval
+  params: {root: data/bloodmnist_224, split: test, transform: *eval_transform}
+  num_workers: 2

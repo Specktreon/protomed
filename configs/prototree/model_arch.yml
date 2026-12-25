@@ -1,0 +1,31 @@
+# ProtoTree on the same backbone (based on CaBRNet's configs/prototree/mnist, also ResNet-18).
+top_arch:
+  module: cabrnet.archs.prototree.model
+  name: ProtoTree
+
+extractor:
+  backbone:
+    arch: resnet18
+    layer: layer4
+    weights: IMAGENET1K_V1
+  add_on:
+    init_mode: XAVIER
+    conv1:
+      type: Conv2d
+      params: {out_channels: 128, kernel_size: 1, bias: false}
+    sigmoid1:
+      type: Sigmoid
+
+similarity:
+  name: ProtoTreeSimilarity
+
+classifier:
+  module: cabrnet.archs.prototree.decision
+  name: ProtoTreeClassifier
+  params:
+    num_features: 128
+    num_classes: 8
+    depth: 4  # 15 prototypes (inner nodes), 16 leaves
+    leaves_init_mode: ZEROS
+    proto_init_mode: SHIFTED_NORMAL
+    log_probabilities: false
