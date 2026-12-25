@@ -23,6 +23,7 @@ from protomed.train_baseline import CHECKPOINT, load_baseline
 from protomed.train_proto import load_proto
 from protomed.utils import get_device
 
+TOP = 3  # prototypes shown
 NOTE = """**Research demo, not a medical device.** The models only know the 8 cell types of BloodMNIST and always answer
 with one of them, even for a photo of a cat. Use a stained blood smear image with a single cell in the centre."""
 
@@ -47,19 +48,20 @@ class Demo:
             cnn_logits = self.baseline(x)[0]
         cam = grad_cam(*split_resnet(self.baseline), x, cnn_logits.argmax()[None])[0].cpu().numpy()
 
-        proto_logits, matches = explain(self.protopnet, x, k=3)
-        panels = []
+        proto_logits, matches = explain(self.protopnet, x, k=TOP)
+        panels = []  # one image and one caption per prototype
         for match in matches:
             grid = match.similarity_map.shape[0]
             heat = F.interpolate(torch.tensor(match.similarity_map)[None, None], size=shown.shape[:2],
                                  mode="bilinear", align_corners=False)[0, 0].numpy()
             this = draw_box(overlay(shown, heat), match.location, grid)
             that = draw_box(self.sources.image(match.proto_idx), self.sources.location(match.proto_idx), grid)
-            caption = (f"Your image (left) looks like prototype {match.proto_idx}, a training "
-                       f"{CLASS_NAMES[match.class_idx]} (right). Similarity {match.similarity:.2f}, "
-                       f"adds {match.contribution:.2f} to the score")
-            panels.append((to_uint8(np.hstack([this, np.ones((this.shape[0], 8, 3)), that])), caption))
-        return scores(cnn_logits), to_uint8(overlay(shown, cam)), scores(proto_logits), panels
+            panels.append(to_uint8(np.hstack([this, np.ones((this.shape[0], 8, 3)), that])))
+            panels.append(f"Your image (left) looks like **prototype {match.proto_idx}**, a training "
+                          f"{CLASS_NAMES[match.class_idx]} (right). Similarity {match.similarity:.2f}, "
+                          f"adds {match.contribution:.2f} to the score.")
+        panels += [None, ""] * (TOP - len(matches))  # pruning can leave fewer prototypes than TOP
+        return scores(cnn_logits), to_uint8(overlay(shown, cam)), scores(proto_logits), *panels
 
 
 def scores(logits: torch.Tensor) -> dict[str, float]:
@@ -108,12 +110,15 @@ def build_interface(demo: Demo) -> gr.Blocks:
                 gr.Examples(example_images(), inputs=image, label="Test images, one per class")
             with gr.Column(scale=1):
                 cnn_label = gr.Label(num_top_classes=3, label="Standard CNN (ResNet-18)")
-                cam = gr.Image(label="Grad-CAM: evidence for the CNN's answer (yellow = strong)", height=300)
+                cam = gr.Image(label="Grad-CAM (yellow = strong evidence)", height=300)
             with gr.Column(scale=2):
                 proto_label = gr.Label(num_top_classes=3, label="ProtoPNet")
-                prototypes = gr.Gallery(label="This looks like that: the 3 prototypes that add most to the score",
-                                        columns=1, height=560, object_fit="contain")
-        button.click(demo, inputs=image, outputs=[cnn_label, cam, proto_label, prototypes])
+                gr.Markdown(f"**This looks like that:** the {TOP} prototypes that add most to the score. The box marks "
+                            "the matched position in each image.")
+                panels = []
+                for _ in range(TOP):
+                    panels += [gr.Image(show_label=False, height=210), gr.Markdown()]
+        button.click(demo, inputs=image, outputs=[cnn_label, cam, proto_label, *panels])
     return interface
 
 

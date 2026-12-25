@@ -22,7 +22,103 @@
       "border_prototypes": 15,
       "own_class_nearest": 0.35864485981308414,
       "mean_purity_top10": 0.9324999999999999,
-      "minutes": 2.6810769995053607
+      "minutes": 2.5881532510121663
+    },
+    {
+      "separation_weight": -0.12,
+      "val_accuracy_before_push": 0.9865654205607477,
+      "val_accuracy_after_push": 0.9912383177570093,
+      "val_cluster_distance": 0.02573139869790768,
+      "val_separation_distance": 0.023692705955739333,
+      "num_prototypes": 80,
+      "prototypes_per_class": {
+        "basophil": 10,
+        "eosinophil": 10,
+        "erythroblast": 10,
+        "immature granulocyte": 10,
+        "lymphocyte": 10,
+        "monocyte": 10,
+        "neutrophil": 10,
+        "platelet": 10
+      },
+      "distinct_patches": 77,
+      "distinct_images": 76,
+      "border_prototypes": 17,
+      "own_class_nearest": 0.5835280373831776,
+      "mean_purity_top10": 0.97,
+      "minutes": 2.520565144220988
+    },
+    {
+      "separation_weight": -0.16,
+      "val_accuracy_before_push": 0.9789719626168224,
+      "val_accuracy_after_push": 0.9801401869158879,
+      "val_cluster_distance": 0.027092563789163793,
+      "val_separation_distance": 0.02208826476795094,
+      "num_prototypes": 80,
+      "prototypes_per_class": {
+        "basophil": 10,
+        "eosinophil": 10,
+        "erythroblast": 10,
+        "immature granulocyte": 10,
+        "lymphocyte": 10,
+        "monocyte": 10,
+        "neutrophil": 10,
+        "platelet": 10
+      },
+      "distinct_patches": 75,
+      "distinct_images": 74,
+      "border_prototypes": 18,
+      "own_class_nearest": 0.33936915887850466,
+      "mean_purity_top10": 0.9175000000000001,
+      "minutes": 2.518076654275258
+    },
+    {
+      "separation_weight": -0.2,
+      "val_accuracy_before_push": 0.9889018691588785,
+      "val_accuracy_after_push": 0.9894859813084113,
+      "val_cluster_distance": 0.03698051310031213,
+      "val_separation_distance": 0.04411795428980177,
+      "num_prototypes": 80,
+      "prototypes_per_class": {
+        "basophil": 10,
+        "eosinophil": 10,
+        "erythroblast": 10,
+        "immature granulocyte": 10,
+        "lymphocyte": 10,
+        "monocyte": 10,
+        "neutrophil": 10,
+        "platelet": 10
+      },
+      "distinct_patches": 74,
+      "distinct_images": 74,
+      "border_prototypes": 10,
+      "own_class_nearest": 0.6746495327102804,
+      "mean_purity_top10": 0.99125,
+      "minutes": 2.5202343106269836
+    },
+    {
+      "separation_weight": -0.3,
+      "val_accuracy_before_push": 0.985981308411215,
+      "val_accuracy_after_push": 0.9871495327102804,
+      "val_cluster_distance": 1.8010219235286535,
+      "val_separation_distance": 66.1222984813084,
+      "num_prototypes": 80,
+      "prototypes_per_class": {
+        "basophil": 10,
+        "eosinophil": 10,
+        "erythroblast": 10,
+        "immature granulocyte": 10,
+        "lymphocyte": 10,
+        "monocyte": 10,
+        "neutrophil": 10,
+        "platelet": 10
+      },
+      "distinct_patches": 39,
+      "distinct_images": 38,
+      "border_prototypes": 0,
+      "own_class_nearest": 0.9871495327102804,
+      "mean_purity_top10": 0.8387499999999999,
+      "minutes": 2.5162172436714174
     },
     {
       "separation_weight": -0.4,
@@ -46,7 +142,7 @@
       "border_prototypes": 0,
       "own_class_nearest": 0.9824766355140186,
       "mean_purity_top10": 0.87625,
-      "minutes": 2.6547006686528523
+      "minutes": 2.524494481086731
     },
     {
       "separation_weight": -0.8,
@@ -70,7 +166,7 @@
       "border_prototypes": 0,
       "own_class_nearest": 0.9853971962616822,
       "mean_purity_top10": 0.8787499999999999,
-      "minutes": 2.6841290672620137
+      "minutes": 2.5161864439646404
     }
   ],
   "run": {
@@ -78,6 +174,10 @@
     "config": {
       "weights": [
         -0.08,
+        -0.12,
+        -0.16,
+        -0.2,
+        -0.3,
         -0.4,
         -0.8
       ],
@@ -86,8 +186,8 @@
     },
     "seed": 42,
     "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
-    "git_commit": "21a24d4",
-    "finished_at": "2026-12-25T02:38:20+00:00",
+    "git_commit": "8c46aa1",
+    "finished_at": "2026-12-25T02:56:33+00:00",
     "versions": {
       "torch": "2.9.1+cu126",
       "torchvision": "0.24.1+cu126",

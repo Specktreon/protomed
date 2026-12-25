@@ -71,3 +71,28 @@ Each entry: what was chosen, what else was possible, and why.
   non-zero weights back to the pruned prototypes, so they influence the prediction without appearing in explanations.
 - **Chosen:** let CaBRNet push and prune with 0 fine-tuning epochs, then fine-tune the new last layer in
   `protomed/train_proto.py` with a fresh optimizer.
+
+## 8. ProtoPNet's separation weight: -0.3 instead of the reference -0.08
+
+- **What was found:** with the reference weights, ProtoPNet was accurate but its explanations were misleading. All distances
+  between image patches and prototypes shrank towards 0, and prototypes of *other* classes were on average closer to an
+  image than those of its own class. Several classes had a prototype made of empty background, which matches every image.
+- **How the new value was chosen:** short trainings (3 + 4 epochs) with 7 weights, judged on the **validation** set only
+  (`python -m protomed.screen_separation`, numbers in `results/screen_separation.json`):
+
+| Separation weight | Val. accuracy after push | Nearest prototype is of the right class | Prototypes on the image border | Distinct patches (of 80) |
+|---|---|---|---|---|
+| -0.08 (reference) | 98.4% | 35.9% | 15 | 76 |
+| -0.12 | 99.1% | 58.4% | 17 | 77 |
+| -0.16 | 98.0% | 33.9% | 18 | 75 |
+| -0.2 | 98.9% | 67.5% | 10 | 74 |
+| **-0.3** | 98.7% | **98.7%** | **0** | 39 |
+| -0.4 | 98.2% | 98.2% | 0 | 39 |
+| -0.8 | 98.6% | 98.5% | 0 | 29 |
+
+- **Chosen:** -0.3, the weakest weight tested that solves the problem. Stronger ones bring nothing more and leave fewer
+  distinct patches.
+- **Cost:** prototypes of one class become more alike (39 distinct patches out of 80 instead of 76).
+- **Alternatives not tried:** a cosine similarity, or a loss that pushes prototypes of the same class apart (as in TesNet).
+  Neither is available in CaBRNet 1.2.
+- The reference model was also trained in full (`protopnet_reference`) and is reported next to the chosen one.
