@@ -57,9 +57,10 @@ class Demo:
             this = draw_box(overlay(shown, heat), match.location, grid)
             that = draw_box(self.sources.image(match.proto_idx), self.sources.location(match.proto_idx), grid)
             panels.append(to_uint8(np.hstack([this, np.ones((this.shape[0], 8, 3)), that])))
+            copies = f", shared by {match.copies} prototypes" if match.copies > 1 else ""
             panels.append(f"Your image (left) looks like **prototype {match.proto_idx}**, a training "
-                          f"{CLASS_NAMES[match.class_idx]} (right). Similarity {match.similarity:.2f}, "
-                          f"adds {match.contribution:.2f} to the score.")
+                          f"{CLASS_NAMES[match.class_idx]} (right{copies}). Similarity {match.similarity:.2f} "
+                          f"(maximum 9.21), adds {match.contribution:.2f} to the score.")
         panels += [None, ""] * (TOP - len(matches))  # pruning can leave fewer prototypes than TOP
         return scores(cnn_logits), to_uint8(overlay(shown, cam)), scores(proto_logits), *panels
 

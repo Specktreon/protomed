@@ -1,0 +1,8 @@
+# CaBRNet patch visualisation used in the original ProtoPNet paper: the 7x7 similarity map, enlarged.
+attribution:
+  type: cubic_upsampling
+  params:
+    normalize: true
+view:
+  type: bbox_to_percentile
+  params: {percentile: 0.7, thickness: 2}

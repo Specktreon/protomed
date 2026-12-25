@@ -96,3 +96,27 @@ Each entry: what was chosen, what else was possible, and why.
 - **Alternatives not tried:** a cosine similarity, or a loss that pushes prototypes of the same class apart (as in TesNet).
   Neither is available in CaBRNet 1.2.
 - The reference model was also trained in full (`protopnet_reference`) and is reported next to the chosen one.
+
+## 9. Faithfulness: how deletion and insertion are measured
+
+- **Chosen:** deletion replaces pixels by the dataset mean colour; insertion starts from a blurred image (Gaussian, sigma 20).
+  32 steps, 100 random test images per class, probability of the class predicted on the intact image.
+- **Why sigma 20:** the usual value (sigma 5) hides too little here. On 240 validation images, the baseline still gave its
+  original answer for 84% of the images at sigma 5, 44% at sigma 10 and 20% at sigma 20 (chance is 12.5%). The value was
+  fixed before any faithfulness score was computed.
+- **Two controls:** a random map and a centred Gaussian, both blind to the model. Cells are always centred in BloodMNIST,
+  so "look at the centre" is a strong strategy. A method that does not beat it proves nothing.
+- **Why also Grad-CAM on ProtoPNet:** Grad-CAM on the baseline and prototypes on ProtoPNet differ by the model *and* by the
+  method. Running both methods on ProtoPNet compares the methods alone.
+- **PRP:** CaBRNet's authors showed ([Xu-Darme et al., 2023](https://openaccess.thecvf.com/content/CVPR2023W/XAI4CV/papers/Xu-Darme_Sanity_Checks_for_Patch_Visualisation_in_Prototype-Based_Image_Classification_CVPRW_2023_paper.pdf))
+  that upsampling the similarity map can point at the wrong pixels, so their Prototype Relevance Propagation is tested too.
+- **CaBRNet's own evaluation:** its local perturbation analysis is used. Its relevance analysis (pointing game) is not,
+  because it needs segmentation masks and BloodMNIST has none.
+
+## 10. Demo and Grad-CAM
+
+- **Grad-CAM is written by hand** (about 15 lines) instead of taken from a library, because understanding it is part of
+  the goal. A test checks that it gives the same maps as Captum.
+- **Heatmap colours:** viridis instead of the usual rainbow, which creates false edges and is hard to read for colour-blind
+  people. Opacity follows the evidence, so untouched areas of the image mean "no evidence".
+- **The demo runs locally only** (127.0.0.1). Nothing is sent anywhere.

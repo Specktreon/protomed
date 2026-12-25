@@ -204,7 +204,7 @@ def main() -> None:
         "results": results,
         "mean_curves": {n: {m: {k: c.round(4).tolist() for k, c in v.items()} for m, v in ms.items()}
                         for n, ms in mean_curves.items()},
-        "run": provenance({"per_class": args.per_class}, args.seed, device),
+        "run": provenance({"per_class": args.per_class, "protopnet": str(directory.relative_to(ROOT))}, args.seed, device),
     }, out / "faithfulness.json")
     plot_curves(mean_curves, out / "figures" / "faithfulness_curves.png")
     for name, methods in results.items():

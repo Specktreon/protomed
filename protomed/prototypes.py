@@ -19,10 +19,12 @@ from cabrnet.archs.generic.model import CaBRNet
 from cabrnet.core.utils.data import DatasetManager
 from cabrnet.core.utils.save import load_projection_info
 from matplotlib.patches import Rectangle
+from sklearn.metrics import roc_auc_score
 
 from protomed import ROOT
 from protomed.data import CLASS_NAMES, sampling_ratio
 from protomed.gradcam import overlay, to_rgb
+from protomed.train_baseline import load_baseline
 from protomed.train_proto import load_proto
 from protomed.utils import get_device, load_yaml, provenance, results_dir, save_json
 
@@ -37,34 +39,46 @@ class Match:
     proto_idx: int
     class_idx: int
     similarity: float  # highest similarity between the prototype and any location of the image
-    contribution: float  # similarity x last-layer weight: what is really added to the class score
+    contribution: float  # similarity x last-layer weight, summed over copies: what is really added to the class score
+    copies: int  # number of prototypes that hold this same patch
     location: tuple[int, int]  # (row, column) of that location in the feature map
     similarity_map: np.ndarray  # full map, feature map resolution
 
 
+def group_copies(model: CaBRNet, prototypes: list[int]) -> list[list[int]]:
+    """Group prototypes that became the same training patch after the push step (their vectors are identical)."""
+    groups: dict[bytes, list[int]] = {}
+    for p in prototypes:
+        groups.setdefault(model.classifier.prototypes[p].detach().cpu().numpy().tobytes(), []).append(p)
+    return list(groups.values())
+
+
 @torch.no_grad()
-def explain(model: CaBRNet, x: torch.Tensor, k: int = 3, class_idx: int | None = None) -> tuple[torch.Tensor, list[Match]]:
-    """Return (logits, the k prototypes of the predicted class that add most to its score) for one image (1, 3, H, W)."""
+def explain(model: CaBRNet, x: torch.Tensor, k: int = 3) -> tuple[torch.Tensor, list[Match]]:
+    """Return (logits, the k cases of the predicted class that add most to its score) for one image (1, 3, H, W).
+
+    Copies of the same patch are shown once, with their contributions added. This changes the display, not the sum.
+    """
     maps = model.similarities(x)[0]  # (P, h, w)
     scores = maps.flatten(1).max(dim=1)
     weights = model.classifier.last_layer.weight
     logits = weights @ scores.values
-    target = int(logits.argmax()) if class_idx is None else class_idx
-    own = torch.nonzero(model.classifier.proto_class_map[:, target]).flatten()
+    target = int(logits.argmax())
     contributions = weights[target] * scores.values
-    best = own[contributions[own].argsort(descending=True)][:k]
-    width = maps.shape[-1]
-    return logits, [
+    own = torch.nonzero(model.classifier.proto_class_map[:, target]).flatten().tolist()
+    matches = [
         Match(
-            proto_idx=int(p),
+            proto_idx=group[0],
             class_idx=target,
-            similarity=float(scores.values[p]),
-            contribution=float(contributions[p]),
-            location=divmod(int(scores.indices[p]), width),
-            similarity_map=maps[p].cpu().numpy(),
+            similarity=float(scores.values[group[0]]),
+            contribution=float(contributions[group].sum()),
+            copies=len(group),
+            location=divmod(int(scores.indices[group[0]]), maps.shape[-1]),
+            similarity_map=maps[group[0]].cpu().numpy(),
         )
-        for p in best
+        for group in group_copies(model, own)
     ]
+    return logits, sorted(matches, key=lambda m: -m.contribution)[:k]
 
 
 @torch.no_grad()
@@ -131,7 +145,8 @@ def plot_gallery(model: CaBRNet, sources: PrototypeSources, indices: list[int], 
                            fontsize=8, loc="left")
             that.imshow(sources.image(match.proto_idx))
             draw_box(that, sources.location(match.proto_idx), grid, image.shape[0])
-            that.set_title(f"...that\nprototype {match.proto_idx}\n({CLASS_NAMES[match.class_idx]})",
+            copies = f" (x{match.copies})" if match.copies > 1 else ""
+            that.set_title(f"...that\nprototype {match.proto_idx}{copies}\n{CLASS_NAMES[match.class_idx]}",
                            fontsize=8, loc="left")
     fig.tight_layout()
     fig.savefig(path)
@@ -139,22 +154,24 @@ def plot_gallery(model: CaBRNet, sources: PrototypeSources, indices: list[int], 
 
 
 def plot_all_prototypes(model: CaBRNet, sources: PrototypeSources, purity: dict[int, float], grid: int, path) -> None:
-    """One row per class, every remaining prototype, with its purity."""
+    """One row per class: every distinct prototype, how many copies it has, and its purity."""
     class_map = model.prototype_class_mapping
-    columns = int(class_map.sum(axis=0).max())
-    fig, axes = plt.subplots(len(CLASS_NAMES), columns, figsize=(1.3 * columns, 1.62 * len(CLASS_NAMES)), dpi=130,
+    rows = [group_copies(model, np.flatnonzero(class_map[:, c]).tolist()) for c in range(len(CLASS_NAMES))]
+    columns = max(len(groups) for groups in rows)
+    fig, axes = plt.subplots(len(rows), columns, figsize=(1.45 * columns, 1.75 * len(rows)), dpi=130,
                              squeeze=False, layout="constrained")
     for ax in axes.flat:
         ax.axis("off")
-    for c, name in enumerate(CLASS_NAMES):
-        for ax, p in zip(axes[c], np.flatnonzero(class_map[:, c])):
-            image = sources.image(int(p))
+    for row, groups, name in zip(axes, rows, CLASS_NAMES):
+        for ax, group in zip(row, sorted(groups, key=len, reverse=True)):
+            image = sources.image(group[0])
             ax.imshow(image)
-            draw_box(ax, sources.location(int(p)), grid, image.shape[0])
-            ax.set_title(f"P{p}, {purity[int(p)]:.0%}", fontsize=7, loc="left")
-        axes[c, 0].text(0, 1.2, name, transform=axes[c, 0].transAxes, fontsize=9, weight="bold")
-    fig.suptitle("All prototypes by class: source training image, matched position (box), purity on test images",
-                 fontsize=10, x=0.01, ha="left")
+            draw_box(ax, sources.location(group[0]), grid, image.shape[0])
+            copies = f" (x{len(group)})" if len(group) > 1 else ""
+            ax.set_title(f"P{group[0]}{copies}, {purity[group[0]]:.0%}", fontsize=7, loc="left")
+        row[0].text(0, 1.17, name, transform=row[0].transAxes, fontsize=9, weight="bold")
+    fig.suptitle("Prototypes by class: matched position (box), number of copies, purity on test images",
+                 fontsize=9, x=0.01, ha="left")
     fig.savefig(path)
     plt.close(fig)
 
@@ -200,6 +217,33 @@ def prototype_statistics(model: CaBRNet, projection_info: list[dict], labels: np
     }
 
 
+def warning_signals(model: CaBRNet, baseline: torch.nn.Module, loader, scores: np.ndarray, device: str) -> dict[str, Any]:
+    """Which value announces an error best? ProtoPNet's similarity, its softmax confidence, or the CNN's confidence.
+
+    AUROC: probability that a random correct prediction has a higher value than a random wrong one (0.5 = useless).
+    Each model is judged on its own errors, so the two models are not scored on the same images.
+    """
+
+    def summary(value: torch.Tensor, correct: torch.Tensor) -> dict[str, float]:
+        if correct.all() or not correct.any():
+            return {}
+        return {"median_when_correct": float(value[correct].median()), "median_when_wrong": float(value[~correct].median()),
+                "auroc": float(roc_auc_score(correct, value)), "num_wrong": int((~correct).sum())}
+
+    labels = torch.cat([y for _, y in loader])
+    with torch.no_grad():
+        cnn = torch.cat([baseline(x.to(device)).softmax(dim=1).cpu() for x, _ in loader]).max(dim=1)
+    similarity = torch.tensor(scores)
+    proto = (similarity @ model.classifier.last_layer.weight.detach().cpu().t()).softmax(dim=1).max(dim=1)
+    own_class = torch.tensor(model.prototype_class_mapping)[:, proto.indices].t() == 1
+    closest = similarity.masked_fill(~own_class, float("-inf")).max(dim=1).values
+    return {
+        "protopnet_similarity": summary(closest, proto.indices == labels),
+        "protopnet_softmax": summary(proto.values, proto.indices == labels),
+        "baseline_softmax": summary(cnn.values, cnn.indices == labels),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Figures and statistics of the ProtoPNet prototypes")
     parser.add_argument("--name", default="protopnet", help="run name given to protomed.train_proto")
@@ -214,6 +258,8 @@ def main() -> None:
     test_loader = torch.utils.data.DataLoader(sources.test_set, batch_size=64)
     labels, preds, scores, grid = collect(model, test_loader, device)
     stats = prototype_statistics(model, list(sources.info.values()), labels, scores, grid)
+    checkpoint = ROOT / "runs" / ("smoke" if args.smoke else ".") / "baseline" / "model.pth"
+    stats["warning_signals"] = warning_signals(model, load_baseline(device, checkpoint), test_loader, scores, device)
     out = results_dir(args.smoke)
     save_json({**stats, "run": provenance({"checkpoint": str(directory.relative_to(ROOT))}, args.seed, device)},
               out / f"{args.name}_prototypes.json")

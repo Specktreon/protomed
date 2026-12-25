@@ -1,0 +1,18 @@
+# CaBRNet's local perturbation analysis: change only the pixels that explain a similarity ("focus") or only the others
+# ("dual"), and measure how much the similarity drops. Parameters from CaBRNet's reference configuration.
+# relevance_analysis is left out: it needs segmentation masks, which BloodMNIST does not provide.
+local_perturbation_analysis:
+  info_db: local_perturbation_analysis.csv
+  global_stats: global_stats.csv
+  distribution_img: local_perturbation_analysis.png
+  enable_dual_mode: true
+  quiet: true
+  debug_mode: false
+  num_prototypes: 3  # the prototypes shown to the user
+  perturbations:
+    brightness: {type: brightness, params: {brightness_factor: 0.3}}
+    contrast: {type: contrast, params: {contrast_factor: 0.2}}
+    saturation: {type: saturation, params: {saturation_factor: 0.3}}
+    hue: {type: hue, params: {hue_factor: 0.2}}
+    blur: {type: blur, params: {gaussian_blur_ksize: 21, gaussian_blur_sigma: 2.0}}
+    distortion: {type: distortion, params: {distortion_periods: 5, distortion_amplitude: 7, distortion_direction: both}}
