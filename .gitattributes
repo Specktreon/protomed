@@ -2,4 +2,4 @@
 *.png binary
 *.jpg binary
 # count the project as Python: the notebooks are documentation, and embed large images
-*.ipynb linguist-documentation
+*.ipynb linguist-detectable=false
