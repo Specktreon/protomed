@@ -115,3 +115,55 @@ Images in the galleries are drawn at random with a fixed seed.
 - **On errors, similarity is low.** The median similarity is 7.2 for correct predictions and 0.7 for wrong ones. The model is
   saying "I have no similar case". This separates right from wrong with an AUROC of 0.92. The baseline's plain softmax confidence
   does as well (0.94), so this is a readable signal, not a better one.
+
+**ProtoTree** (`python -m protomed.train_proto prototree`) reaches 98.68% test accuracy with only 15 prototypes in a tree of depth 4, and
+loses nothing in the push. Its whole reasoning fits in one figure (`results/figures/prototree_global.png`). But 9 of its 15
+prototypes sit on the border of the image, on background or red cells. So it has the same location problem as the
+eosinophil prototypes, more often.
+
+## Step 6: are the explanations faithful?
+
+**What I did.** On 800 test images (100 per class) I erased or restored pixels in the order given by each map, and followed the
+probability of the predicted class (`python -m protomed.faithfulness`). I also ran CaBRNet's own test, the local
+perturbation analysis, on 343 test images (`python -m protomed.perturbation`).
+
+The score below is insertion AUC minus deletion AUC, so higher is better. The right column compares each map with the "centre" control
+on the same images.
+
+| Model | Map | Score | Difference with "look at the centre" (95% interval) |
+|---|---|---|---|
+| CNN | Grad-CAM | 0.607 | +0.005 (0.000 to 0.010) |
+| ProtoPNet | Prototype similarity (the usual display) | 0.516 | -0.084 (-0.097 to -0.070) |
+| ProtoPNet | Prototype PRP | 0.611 | +0.011 (0.001 to 0.022) |
+| ProtoPNet | Grad-CAM | 0.295 | -0.304 (-0.330 to -0.278) |
+
+**What it means.**
+
+- *Every good map is far better than random. None is clearly better than the centre.* The cell is always in the middle, so
+  "look at the middle" is already a very good answer. On this dataset, deletion and insertion cannot prove that Grad-CAM is faithful. Without the
+  control I would have written "Grad-CAM reaches an insertion AUC of 0.89" and it would have sounded great.
+- *The usual ProtoPNet display points at the wrong pixels.* It is significantly worse than the centre. The prototype match is real,
+  but the place where it is drawn is not.
+- *PRP corrects this.* Same model, same prototypes, better localisation: from 0.516 to 0.611. The problem was the drawing method, not
+  the model.
+- *Grad-CAM fails on ProtoPNet.* It averages gradients over the image, while ProtoPNet decides from the single best position. A method
+  can suit one architecture and not another.
+- CaBRNet's analysis agrees. With the usual display, darkening the "important" pixels lowers similarity by 2.5%, but darkening all
+  the *others* lowers it by 90%. With PRP the first number rises to 41%. (The "others" cover a larger area, so part of the
+  gap is expected.)
+- The same analysis shows what the similarity is made of: mostly colour. Shifting the hue has the strongest effect, and a
+  light blur has none. That fits stained cells, and it is a warning: a laboratory with another staining protocol could
+  break the model.
+
+**Accuracy against interpretability.** Here the prototype models cost 0.2 to 0.4 points of accuracy, which is within the noise of one test
+set. But this dataset is easy, so the trade-off could be larger elsewhere. The real cost was elsewhere: tuning, checking
+prototypes one by one, and finding out that the display itself could mislead.
+
+## Step 7: the demo
+
+**What I did.** `python app.py` opens a local page: upload an image and see both predictions, the Grad-CAM map, and the three cases
+that add most to ProtoPNet's score, with their contribution.
+
+**What I noticed.** ProtoPNet often displays "100%". Its scores add up over 10 prototypes and become large, so the softmax saturates.
+The similarity value is more informative: 7 means "I know a case like this", below 1 means "I do not". The page also says
+that the model will answer for any image, even one that is not a blood cell.

@@ -1,0 +1,130 @@
+{
+  "results": {
+    "Prototype similarity": {
+      "n_images": 343,
+      "mean_similarity_drop": {
+        "blur": {
+          "focus": -0.027700980900455596,
+          "dual": -0.08292805850388277
+        },
+        "brightness": {
+          "focus": 0.025420368220431238,
+          "dual": 0.8970513051725588
+        },
+        "contrast": {
+          "focus": 0.2813626688464827,
+          "dual": 0.8065431174200334
+        },
+        "distortion": {
+          "focus": 0.1716620991471061,
+          "dual": 0.9546101430705668
+        },
+        "hue": {
+          "focus": 0.6794033506385319,
+          "dual": 0.8339985128488427
+        },
+        "saturation": {
+          "focus": 0.062215305723826574,
+          "dual": 0.5761373449975045
+        }
+      }
+    },
+    "Prototype PRP": {
+      "n_images": 343,
+      "mean_similarity_drop": {
+        "blur": {
+          "focus": -0.07691546290289805,
+          "dual": -0.091771069464436
+        },
+        "brightness": {
+          "focus": 0.40952123964408965,
+          "dual": 0.7849280263158985
+        },
+        "contrast": {
+          "focus": 0.5241104771012851,
+          "dual": 0.4666145388440192
+        },
+        "distortion": {
+          "focus": 0.6016224382941042,
+          "dual": 0.5956898668849828
+        },
+        "hue": {
+          "focus": 0.8023576112722417,
+          "dual": 0.7556410522669006
+        },
+        "saturation": {
+          "focus": 0.1994732222478539,
+          "dual": 0.27792050896090364
+        }
+      }
+    }
+  },
+  "run": {
+    "command": "python -m protomed.perturbation",
+    "config": {
+      "sampling_ratio": 10,
+      "benchmark": {
+        "local_perturbation_analysis": {
+          "info_db": "local_perturbation_analysis.csv",
+          "global_stats": "global_stats.csv",
+          "distribution_img": "local_perturbation_analysis.png",
+          "enable_dual_mode": true,
+          "quiet": true,
+          "debug_mode": false,
+          "num_prototypes": 3,
+          "perturbations": {
+            "brightness": {
+              "type": "brightness",
+              "params": {
+                "brightness_factor": 0.3
+              }
+            },
+            "contrast": {
+              "type": "contrast",
+              "params": {
+                "contrast_factor": 0.2
+              }
+            },
+            "saturation": {
+              "type": "saturation",
+              "params": {
+                "saturation_factor": 0.3
+              }
+            },
+            "hue": {
+              "type": "hue",
+              "params": {
+                "hue_factor": 0.2
+              }
+            },
+            "blur": {
+              "type": "blur",
+              "params": {
+                "gaussian_blur_ksize": 21,
+                "gaussian_blur_sigma": 2.0
+              }
+            },
+            "distortion": {
+              "type": "distortion",
+              "params": {
+                "distortion_periods": 5,
+                "distortion_amplitude": 7,
+                "distortion_direction": "both"
+              }
+            }
+          }
+        }
+      }
+    },
+    "seed": 42,
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "git_commit": "deadec2",
+    "finished_at": "2026-12-25T04:04:40+00:00",
+    "versions": {
+      "torch": "2.9.1+cu126",
+      "torchvision": "0.24.1+cu126",
+      "cabrnet": "1.2",
+      "scikit-learn": "1.5.2"
+    }
+  }
+}
