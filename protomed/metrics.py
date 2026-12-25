@@ -30,7 +30,7 @@ def predict(logits_fn: Callable, loader, device: str) -> tuple[np.ndarray, np.nd
     labels, preds = [], []
     for x, y in loader:
         preds.append(logits_fn(x.to(device)).argmax(dim=1).cpu())
-        labels.append(y)
+        labels.append(y.cpu())
     return torch.cat(labels).numpy(), torch.cat(preds).numpy()
 
 
