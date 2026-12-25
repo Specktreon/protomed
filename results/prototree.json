@@ -1,0 +1,249 @@
+{
+  "model": "ProtoTree (CaBRNet)",
+  "test": {
+    "n_images": 3421,
+    "accuracy": 0.9868459514761766,
+    "accuracy_ci95": [
+      0.9830458930137387,
+      0.9903536977491961
+    ],
+    "balanced_accuracy": 0.9881351911843643,
+    "balanced_accuracy_ci95": [
+      0.9845073817512966,
+      0.991546248871334
+    ],
+    "macro_f1": 0.9876229443509714,
+    "macro_f1_ci95": [
+      0.9838770933059875,
+      0.9910365221651557
+    ],
+    "recall_per_class": {
+      "basophil": 0.9959016393442623,
+      "eosinophil": 1.0,
+      "erythroblast": 0.9903536977491961,
+      "immature granulocyte": 0.9671848013816926,
+      "lymphocyte": 0.9917695473251029,
+      "monocyte": 0.9823943661971831,
+      "neutrophil": 0.9774774774774775,
+      "platelet": 1.0
+    },
+    "confusion_matrix": [
+      [
+        243,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        624,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        308,
+        2,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        1,
+        560,
+        0,
+        4,
+        13,
+        0
+      ],
+      [
+        1,
+        0,
+        1,
+        0,
+        241,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        2,
+        2,
+        279,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        12,
+        0,
+        2,
+        651,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        470
+      ]
+    ]
+  },
+  "stages": {
+    "best epoch": {
+      "val_accuracy": 0.9906542056074766,
+      "test_accuracy": 0.9868459514761766
+    },
+    "after push and pruning": {
+      "val_accuracy": 0.9906542056074766,
+      "test_accuracy": 0.9868459514761766
+    }
+  },
+  "num_prototypes": 15,
+  "train_minutes": 10.67093786795934,
+  "run": {
+    "command": "python -m protomed.train_proto prototree",
+    "config": {
+      "model_arch": {
+        "top_arch": {
+          "module": "cabrnet.archs.prototree.model",
+          "name": "ProtoTree"
+        },
+        "extractor": {
+          "backbone": {
+            "arch": "resnet18",
+            "layer": "layer4",
+            "weights": "IMAGENET1K_V1"
+          },
+          "add_on": {
+            "init_mode": "XAVIER",
+            "conv1": {
+              "type": "Conv2d",
+              "params": {
+                "out_channels": 128,
+                "kernel_size": 1,
+                "bias": false
+              }
+            },
+            "sigmoid1": {
+              "type": "Sigmoid"
+            }
+          }
+        },
+        "similarity": {
+          "name": "ProtoTreeSimilarity"
+        },
+        "classifier": {
+          "module": "cabrnet.archs.prototree.decision",
+          "name": "ProtoTreeClassifier",
+          "params": {
+            "num_features": 128,
+            "num_classes": 8,
+            "depth": 4,
+            "leaves_init_mode": "ZEROS",
+            "proto_init_mode": "SHIFTED_NORMAL",
+            "log_probabilities": false
+          }
+        }
+      },
+      "training": {
+        "param_groups": {
+          "backbone": "extractor.convnet",
+          "add_on_layers": "extractor.add_on",
+          "prototypes": "classifier.prototypes"
+        },
+        "optimizers": {
+          "main_optimizer": {
+            "type": "AdamW",
+            "groups": {
+              "backbone": {
+                "lr": 0.0001
+              },
+              "add_on_layers": {
+                "lr": 0.001
+              },
+              "prototypes": {
+                "lr": 0.001
+              }
+            },
+            "params": {
+              "lr": 0.001,
+              "eps": 1e-07
+            },
+            "scheduler": {
+              "type": "MultiStepLR",
+              "params": {
+                "milestones": [
+                  10,
+                  14,
+                  17
+                ],
+                "gamma": 0.5
+              }
+            }
+          }
+        },
+        "num_epochs": 20,
+        "periods": {
+          "warmup": {
+            "epoch_range": [
+              0,
+              2
+            ],
+            "freeze": [
+              "backbone"
+            ],
+            "optimizers": [
+              "main_optimizer"
+            ],
+            "patience": Infinity
+          },
+          "main_training": {
+            "epoch_range": [
+              3,
+              19
+            ],
+            "optimizers": [
+              "main_optimizer"
+            ],
+            "patience": Infinity
+          }
+        },
+        "epilogue": {
+          "pruning_threshold": 0.15
+        }
+      }
+    },
+    "seed": 42,
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "git_commit": "2013c3f",
+    "finished_at": "2026-12-25T03:39:53+00:00",
+    "versions": {
+      "torch": "2.9.1+cu126",
+      "torchvision": "0.24.1+cu126",
+      "cabrnet": "1.2",
+      "scikit-learn": "1.5.2"
+    }
+  }
+}

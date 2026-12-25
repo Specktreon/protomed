@@ -3,7 +3,8 @@
 Usage:  python -m protomed.train_proto protopnet [--smoke]
         python -m protomed.train_proto prototree [--smoke]
         python -m protomed.train_proto protopnet --separation -0.08 --name protopnet_reference
-Writes: runs/<name>/{best,final}/ (CaBRNet checkpoints), results/<name>.json and a confusion matrix.
+Writes: runs/<name>/{best,final}/ (CaBRNet checkpoints), results/<name>.json, and a confusion matrix
+        (default name only).
 
 The model, data, optimisers, training loop, push step and pruning all come from CaBRNet. The only step done here
 is the fine-tuning of ProtoPNet's last layer after pruning (see `finetune_last_layer`).
@@ -139,8 +140,9 @@ def main() -> None:
     save_json({"model": TITLES[args.arch], "test": metrics, "stages": stages, "num_prototypes": active,
                "train_minutes": minutes, "run": provenance(config_record, args.seed, device)},
               out / f"{name}.json")
-    plot_confusion_matrix(metrics["confusion_matrix"], f"{name}, test set",
-                          out / "figures" / f"{name}_confusion_matrix.png")
+    if name == args.arch:
+        plot_confusion_matrix(metrics["confusion_matrix"], f"{TITLES[args.arch]}, test set",
+                              out / "figures" / f"{name}_confusion_matrix.png")
     print(stages)
     print({k: metrics[k] for k in ("accuracy", "balanced_accuracy", "macro_f1")}, f"{active} prototypes")
 

@@ -247,6 +247,7 @@ def warning_signals(model: CaBRNet, baseline: torch.nn.Module, loader, scores: n
 def main() -> None:
     parser = argparse.ArgumentParser(description="Figures and statistics of the ProtoPNet prototypes")
     parser.add_argument("--name", default="protopnet", help="run name given to protomed.train_proto")
+    parser.add_argument("--no-figures", action="store_true", help="only write the statistics")
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--device", default="auto")
     parser.add_argument("--seed", type=int, default=42)
@@ -264,6 +265,10 @@ def main() -> None:
     save_json({**stats, "run": provenance({"checkpoint": str(directory.relative_to(ROOT))}, args.seed, device)},
               out / f"{args.name}_prototypes.json")
 
+    print({k: v for k, v in stats.items() if k != "purity_top10"})
+    if args.no_figures:
+        return
+
     # Random choice with a fixed seed: one correct image per class, then up to eight errors
     rng = np.random.default_rng(args.seed)
     correct = [int(rng.choice(ids)) for c in range(len(CLASS_NAMES))
@@ -274,7 +279,6 @@ def main() -> None:
     for indices, name in ((correct, "gallery"), (wrong, "gallery_errors")):
         if indices:
             plot_gallery(model, sources, indices, figures / f"{args.name}_{name}.png", device)
-    print({k: v for k, v in stats.items() if k != "purity_top10"})
 
 
 if __name__ == "__main__":

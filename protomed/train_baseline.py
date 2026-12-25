@@ -1,7 +1,8 @@
 """Fine-tune the baseline CNN and evaluate it on the test set.
 
 Usage:  python -m protomed.train_baseline [--smoke]
-Writes: runs/baseline/model.pth, results/baseline.json, results/figures/baseline_confusion_matrix.png
+        python -m protomed.train_baseline --seed 43 --name baseline_seed43
+Writes: runs/<name>/model.pth, results/<name>.json, and results/figures/baseline_confusion_matrix.png (default name only)
 """
 
 import argparse
@@ -62,6 +63,7 @@ def train(model: nn.Module, loaders: dict, config: dict[str, Any], device: str, 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Train and evaluate the baseline CNN")
+    parser.add_argument("--name", default="baseline", help="name of the run and of its result file")
     parser.add_argument("--smoke", action="store_true", help="tiny subset, 64x64 images, one epoch, no download")
     parser.add_argument("--data-root", help="override the dataset folder of configs/dataset.yml")
     parser.add_argument("--device", default="auto")
@@ -72,11 +74,11 @@ def main() -> None:
     set_seed(args.seed)
     config = load_yaml(ROOT / "configs" / "baseline.yml")
     data_config = load_yaml(ROOT / "configs" / "dataset.yml")
-    checkpoint = CHECKPOINT
+    checkpoint = ROOT / "runs" / args.name / "model.pth"
     if args.smoke:
         config.update(weights=None, num_epochs=1)
         data_config = smoke_dataset_config(data_config)
-        checkpoint = ROOT / "runs" / "smoke" / "baseline" / "model.pth"
+        checkpoint = ROOT / "runs" / "smoke" / args.name / "model.pth"
     if args.data_root:
         for split in data_config.values():
             split["params"]["root"] = args.data_root
@@ -91,9 +93,10 @@ def main() -> None:
     metrics = classification_metrics(*predict(model, loaders["test_set"], device))
     out = results_dir(args.smoke)
     save_json({"model": "ResNet-18 baseline", "test": metrics, "history": history, "train_minutes": minutes,
-               "run": provenance(config, args.seed, device)}, out / "baseline.json")
-    plot_confusion_matrix(metrics["confusion_matrix"], "ResNet-18 baseline, test set",
-                          out / "figures" / "baseline_confusion_matrix.png")
+               "run": provenance(config, args.seed, device)}, out / f"{args.name}.json")
+    if args.name == "baseline":
+        plot_confusion_matrix(metrics["confusion_matrix"], "ResNet-18 baseline, test set",
+                              out / "figures" / "baseline_confusion_matrix.png")
     print({k: metrics[k] for k in ("accuracy", "balanced_accuracy", "macro_f1")})
 
 
