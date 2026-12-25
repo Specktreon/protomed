@@ -1,15 +1,17 @@
 # ProtoMed
 
-**Interpretable medical image classification with prototype-based models.**
+![ProtoMed: this cell looks like that one](assets/banner.png)
+
+[![tests](https://github.com/Specktreon/protomed/actions/workflows/tests.yml/badge.svg)](https://github.com/Specktreon/protomed/actions/workflows/tests.yml)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB)
+![PyTorch 2.9](https://img.shields.io/badge/PyTorch-2.9-EE4C2C)
+![CaBRNet 1.2](https://img.shields.io/badge/CaBRNet-1.2-5A3FC0)
 
 A standard CNN can name a blood cell with 99% accuracy without giving a reason. ProtoMed trains models that justify their answer by
 pointing at known cases ("this cell looks like that one"), using [CaBRNet](https://github.com/aiser-team/cabrnet), the case-based
 reasoning library of CEA List. It compares them with a CNN explained by Grad-CAM, and tests whether the explanations can be trusted.
 
-![Test images explained by their closest training cases](results/figures/protopnet_gallery.jpg)
-
-*Each row: a test image, then up to three training cases that add most to the predicted class. "x9" means that nine prototypes hold the
-same patch. Images drawn at random, one per class.*
+[Findings](#main-findings) · [Example](#what-an-explanation-looks-like) · [Results](#results) · [Method](#method) · [Demo](#demo) · [Reproduce](#reproduce) · [Limitations](#limitations)
 
 ## Main findings
 
@@ -21,7 +23,14 @@ same patch. Images drawn at random, one per class.*
 3. **The usual way of drawing prototypes points at the wrong pixels.** It does worse than simply highlighting the centre of the image, with
    all 3 seeds. Prototype Relevance Propagation (PRP), available in CaBRNet, is better with all 3 seeds, but beats the centre with only one.
 4. **On centred images, good faithfulness scores mean little.** Grad-CAM on the CNN looks excellent (insertion AUC 0.89), but a map that ignores
-   the model and highlights the centre is almost as good (0.87).
+   the model and highlights the centre is almost as good (0.86).
+
+## What an explanation looks like
+
+![Test images explained by their closest training cases](results/figures/protopnet_gallery.jpg)
+
+*Each row: a test image, then up to three training cases that add most to the predicted class. "x9" means that nine prototypes hold the
+same patch. Images drawn at random, one per class.*
 
 ## Results
 
@@ -129,7 +138,8 @@ erythroblast, 3 immature granulocyte, 4 lymphocyte, 5 monocyte, 6 neutrophil, 7 
 - **ProtoTree:** same backbone, tree of depth 4, trained with CaBRNet.
 - **Explanations:** Grad-CAM (written from scratch, checked against Captum); ProtoPNet's prototypes, located by similarity maps or by PRP.
 
-[DECISIONS.md](DECISIONS.md) explains every choice, including what failed. [EXPLAINED.md](EXPLAINED.md) introduces the concepts and the code.
+[DECISIONS.md](DECISIONS.md) explains every choice, including what failed. [LEARNING_LOG.md](LEARNING_LOG.md) tells the project step by step, with what the results
+mean.
 
 ## Demo
 
@@ -161,8 +171,33 @@ python -m protomed.perturbation
 python -m protomed.summarize                 # print the tables
 ```
 
-[STATUS.md](STATUS.md) lists the commands for every other result (reference model, seeds, separation screening, tree figure). Training keeps the images in GPU
-memory and needs about 6 GB. Without a GPU, use [the Kaggle/Colab notebook](notebooks/02_full_training_gpu.ipynb).
+<details>
+<summary><b>Commands for the other results</b> (reference model, seeds, separation screening, tree figure)</summary>
+
+```bash
+# ProtoPNet with CaBRNet's reference loss weights
+python -m protomed.train_proto protopnet --separation -0.08 --name protopnet_reference
+python -m protomed.prototypes --name protopnet_reference
+
+# choice of the separation weight, on the validation set (18 min)
+python -m protomed.screen_separation
+
+# other seeds: the same with 44
+python -m protomed.train_baseline --seed 43 --name baseline_seed43
+python -m protomed.train_proto protopnet --seed 43 --name protopnet_seed43
+python -m protomed.prototypes --name protopnet_seed43 --no-figures
+python -m protomed.train_proto protopnet --separation -0.08 --seed 43 --name protopnet_reference_seed43
+python -m protomed.prototypes --name protopnet_reference_seed43 --no-figures
+python -m protomed.faithfulness --models _seed43
+
+# ProtoTree figure (needs the Graphviz program `dot`)
+python -m cabrnet.main explain_global -c runs/prototree/final -z configs/protopnet/visualization_upsampling.yml -o runs/prototree/global_explanation -f png
+```
+
+</details>
+
+Training keeps the images in GPU memory and needs about 6 GB. Without a GPU, a [Kaggle/Colab notebook](notebooks/02_full_training_gpu.ipynb) runs the same
+steps (written, not executed there yet).
 
 **Quick check on CPU:** add `--smoke` to the training, Grad-CAM, prototype and faithfulness commands. They then use a tiny subset at 64x64 and write to
 `runs/smoke/`. `pytest` runs the whole pipeline this way on synthetic images, without any download.
@@ -187,6 +222,7 @@ configs/        dataset and training settings, in CaBRNet's format
 notebooks/      data exploration; full training on Kaggle or Colab
 results/        metrics (JSON) and figures from the runs described above
 tests/          unit tests and a smoke run of the whole pipeline
+assets/         banner of this page
 app.py          Gradio demo
 ```
 
@@ -199,3 +235,5 @@ app.py          Gradio demo
 - **Grad-CAM**: Selvaraju et al., ICCV 2017. **Deletion and insertion**: Petsiuk et al., *RISE*, BMVC 2018.
 - **Images** shown here: BloodMNIST, from MedMNIST v2 (Yang et al., Scientific Data, 2023), CC BY 4.0. Original data: Acevedo et al., Data in
   Brief, 2020.
+
+Developed with the help of an AI assistant (Claude), as the commit history shows.

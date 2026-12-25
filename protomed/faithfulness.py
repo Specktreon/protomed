@@ -4,7 +4,7 @@ Usage:  python -m protomed.faithfulness [--smoke]
         python -m protomed.faithfulness --models _seed43   # runs/baseline_seed43 and runs/protopnet_seed43
 Writes: results/faithfulness<models>.json, and results/figures/faithfulness_curves.png (default models only)
 
-Deletion:  replace pixels by the dataset mean, most important first. A faithful map makes the class probability
+Deletion:  replace pixels by the ImageNet mean colour, most important first. A faithful map makes the class probability
            collapse quickly, so a LOW area under the curve (AUC) is good.
 Insertion: start from a heavily blurred image and restore pixels, most important first. HIGH AUC is good.
 
@@ -159,7 +159,7 @@ def main() -> None:
         size = x.shape[-1]
         sigma = BLUR_SIGMA * size / 224
         blurred = gaussian_blur(x, kernel_size=2 * int(2 * sigma) + 1, sigma=sigma)[0]
-        mean_colour = torch.zeros_like(x[0])  # zero = dataset mean after normalisation
+        mean_colour = torch.zeros_like(x[0])  # zero = ImageNet mean after normalisation
         for name, (model, split) in models.items():
             with torch.no_grad():
                 target = model(x).argmax(dim=1)

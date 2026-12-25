@@ -101,7 +101,7 @@ Each entry: what was chosen, what else was possible, and why.
 
 ## 9. Faithfulness: how deletion and insertion are measured
 
-- **Chosen:** deletion replaces pixels by the dataset mean colour; insertion starts from a blurred image (Gaussian, sigma 20).
+- **Chosen:** deletion replaces pixels by the ImageNet mean colour (a grey); insertion starts from a blurred image (Gaussian, sigma 20).
   32 steps, 100 random test images per class, probability of the class predicted on the intact image.
 - **Why sigma 20:** the usual value (sigma 5) hides too little here. On 240 validation images, the baseline still gave its
   original answer for 84% of the images at sigma 5, 44% at sigma 10 and 20% at sigma 20 (chance is 12.5%). The value was
