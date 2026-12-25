@@ -1,10 +1,10 @@
 """Explanations given by the ProtoPNet model itself: which training patches does this image look like?
 
-Usage:  python -m protomed.prototypes [--smoke]
-Writes: results/figures/prototype_gallery.png        test images with their closest prototypes
-        results/figures/prototype_gallery_errors.png same, for misclassified images
-        results/figures/all_prototypes.png           every prototype of the model
-        results/prototypes.json                      purity and diversity of the prototypes
+Usage:  python -m protomed.prototypes [--name protopnet] [--smoke]
+Writes: results/figures/<name>_gallery.png         test images with their closest prototypes
+        results/figures/<name>_gallery_errors.png  same, for misclassified images
+        results/figures/<name>_all_prototypes.png  every prototype of the model
+        results/<name>_prototypes.json             purity and diversity of the prototypes
 """
 
 import argparse
@@ -142,8 +142,8 @@ def plot_all_prototypes(model: CaBRNet, sources: PrototypeSources, purity: dict[
     """One row per class, every remaining prototype, with its purity."""
     class_map = model.prototype_class_mapping
     columns = int(class_map.sum(axis=0).max())
-    fig, axes = plt.subplots(len(CLASS_NAMES), columns, figsize=(1.45 * columns, 1.7 * len(CLASS_NAMES)), dpi=120,
-                             squeeze=False)
+    fig, axes = plt.subplots(len(CLASS_NAMES), columns, figsize=(1.3 * columns, 1.62 * len(CLASS_NAMES)), dpi=130,
+                             squeeze=False, layout="constrained")
     for ax in axes.flat:
         ax.axis("off")
     for c, name in enumerate(CLASS_NAMES):
@@ -152,10 +152,9 @@ def plot_all_prototypes(model: CaBRNet, sources: PrototypeSources, purity: dict[
             ax.imshow(image)
             draw_box(ax, sources.location(int(p)), grid, image.shape[0])
             ax.set_title(f"P{p}, {purity[int(p)]:.0%}", fontsize=7, loc="left")
-        axes[c, 0].text(0, 1.3, name, transform=axes[c, 0].transAxes, fontsize=9, weight="bold")
-    fig.suptitle("All prototypes by class: source training image, matched cell (box), purity on test images",
+        axes[c, 0].text(0, 1.2, name, transform=axes[c, 0].transAxes, fontsize=9, weight="bold")
+    fig.suptitle("All prototypes by class: source training image, matched position (box), purity on test images",
                  fontsize=10, x=0.01, ha="left")
-    fig.tight_layout(rect=(0, 0, 1, 0.98))
     fig.savefig(path)
     plt.close(fig)
 
@@ -203,20 +202,21 @@ def prototype_statistics(model: CaBRNet, projection_info: list[dict], labels: np
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Figures and statistics of the ProtoPNet prototypes")
+    parser.add_argument("--name", default="protopnet", help="run name given to protomed.train_proto")
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--device", default="auto")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
     device = get_device(args.device)
-    directory = ROOT / "runs" / "smoke" / "protopnet" / "final" if args.smoke else PROTOPNET_DIR
+    directory = ROOT / "runs" / ("smoke" if args.smoke else ".") / args.name / "final"
     model, sources = load_proto(directory, device), PrototypeSources(directory, args.smoke)
     test_loader = torch.utils.data.DataLoader(sources.test_set, batch_size=64)
     labels, preds, scores, grid = collect(model, test_loader, device)
     stats = prototype_statistics(model, list(sources.info.values()), labels, scores, grid)
     out = results_dir(args.smoke)
     save_json({**stats, "run": provenance({"checkpoint": str(directory.relative_to(ROOT))}, args.seed, device)},
-              out / "prototypes.json")
+              out / f"{args.name}_prototypes.json")
 
     # Random choice with a fixed seed: one correct image per class, then up to eight errors
     rng = np.random.default_rng(args.seed)
@@ -224,10 +224,10 @@ def main() -> None:
                if len(ids := np.flatnonzero((labels == c) & (preds == c)))]
     wrong = rng.permutation(np.flatnonzero(labels != preds))[:8].tolist()
     figures = out / "figures"
-    plot_all_prototypes(model, sources, stats["purity_top10"], grid, figures / "all_prototypes.png")
-    for indices, name in ((correct, "prototype_gallery.png"), (wrong, "prototype_gallery_errors.png")):
+    plot_all_prototypes(model, sources, stats["purity_top10"], grid, figures / f"{args.name}_all_prototypes.png")
+    for indices, name in ((correct, "gallery"), (wrong, "gallery_errors")):
         if indices:
-            plot_gallery(model, sources, indices, figures / name, device)
+            plot_gallery(model, sources, indices, figures / f"{args.name}_{name}.png", device)
     print({k: v for k, v in stats.items() if k != "purity_top10"})
 
 

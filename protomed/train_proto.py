@@ -2,7 +2,8 @@
 
 Usage:  python -m protomed.train_proto protopnet [--smoke]
         python -m protomed.train_proto prototree [--smoke]
-Writes: runs/<arch>/{best,final}/ (CaBRNet checkpoints), results/<arch>.json and a confusion matrix.
+        python -m protomed.train_proto protopnet --separation -0.08 --name protopnet_reference
+Writes: runs/<name>/{best,final}/ (CaBRNet checkpoints), results/<name>.json and a confusion matrix.
 
 The model, data, optimisers, training loop, push step and pruning all come from CaBRNet. The only step done here
 is the fine-tuning of ProtoPNet's last layer after pruning (see `finetune_last_layer`).
@@ -73,22 +74,27 @@ def accuracies(model: CaBRNet, loaders: dict, device: str) -> dict[str, float]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Train and evaluate a prototype model with CaBRNet")
     parser.add_argument("arch", choices=TITLES)
+    parser.add_argument("--name", help="name of the run and of its result files (default: the architecture)")
+    parser.add_argument("--separation", type=float, help="override ProtoPNet's separation weight")
     parser.add_argument("--smoke", action="store_true", help="tiny subset, 64x64 images, one epoch per phase")
     parser.add_argument("--data-root", help="override the dataset folder of configs/dataset.yml")
     parser.add_argument("--device", default="auto")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
+    name = args.name or args.arch
     device = get_device(args.device)
     set_seed(args.seed)
     model_config = load_yaml(ROOT / "configs" / args.arch / "model_arch.yml")
     training = load_yaml(ROOT / "configs" / args.arch / "training.yml")
     data_config = load_yaml(ROOT / "configs" / "dataset.yml")
-    run_dir = ROOT / "runs" / args.arch
+    if args.separation is not None:
+        training["auxiliary_info"]["loss_coefficients"]["separability"] = args.separation
+    run_dir = ROOT / "runs" / name
     if args.smoke:
         smoke_proto_config(args.arch, model_config, training)
         data_config = smoke_dataset_config(data_config)
-        run_dir = ROOT / "runs" / "smoke" / args.arch
+        run_dir = ROOT / "runs" / "smoke" / name
     if args.data_root:
         for split in data_config.values():
             split["params"]["root"] = args.data_root
@@ -132,9 +138,9 @@ def main() -> None:
     out = results_dir(args.smoke)
     save_json({"model": TITLES[args.arch], "test": metrics, "stages": stages, "num_prototypes": active,
                "train_minutes": minutes, "run": provenance(config_record, args.seed, device)},
-              out / f"{args.arch}.json")
-    plot_confusion_matrix(metrics["confusion_matrix"], f"{TITLES[args.arch]}, test set",
-                          out / "figures" / f"{args.arch}_confusion_matrix.png")
+              out / f"{name}.json")
+    plot_confusion_matrix(metrics["confusion_matrix"], f"{name}, test set",
+                          out / "figures" / f"{name}_confusion_matrix.png")
     print(stages)
     print({k: metrics[k] for k in ("accuracy", "balanced_accuracy", "macro_f1")}, f"{active} prototypes")
 

@@ -14,7 +14,7 @@ COMMANDS = [  # (command, files it must write), in the order of the pipeline
     (["protomed.gradcam"], ["figures/gradcam_correct_and_wrong.png"]),
     (["protomed.train_proto", "protopnet"], ["protopnet.json", "figures/protopnet_confusion_matrix.png"]),
     (["protomed.train_proto", "prototree"], ["prototree.json", "figures/prototree_confusion_matrix.png"]),
-    (["protomed.prototypes"], ["prototypes.json", "figures/all_prototypes.png"]),
+    (["protomed.prototypes"], ["protopnet_prototypes.json", "figures/protopnet_all_prototypes.png"]),
     (["protomed.faithfulness"], ["faithfulness.json", "figures/faithfulness_curves.png"]),
 ]
 

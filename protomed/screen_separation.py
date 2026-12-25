@@ -22,7 +22,7 @@ from protomed.utils import RESULTS, get_device, load_yaml, provenance, save_json
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Compare separation weights on the validation set")
-    parser.add_argument("--weights", type=float, nargs="+", default=[-0.08, -0.4, -0.8])
+    parser.add_argument("--weights", type=float, nargs="+", default=[-0.08, -0.12, -0.16, -0.2, -0.3, -0.4, -0.8])
     parser.add_argument("--warmup", type=int, default=3)
     parser.add_argument("--joint", type=int, default=4)
     parser.add_argument("--device", default="auto")

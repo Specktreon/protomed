@@ -1,0 +1,98 @@
+{
+  "rows": [
+    {
+      "separation_weight": -0.08,
+      "val_accuracy_before_push": 0.9795560747663551,
+      "val_accuracy_after_push": 0.9842289719626168,
+      "val_cluster_distance": 0.03223329615370135,
+      "val_separation_distance": 0.025146800798372688,
+      "num_prototypes": 80,
+      "prototypes_per_class": {
+        "basophil": 10,
+        "eosinophil": 10,
+        "erythroblast": 10,
+        "immature granulocyte": 10,
+        "lymphocyte": 10,
+        "monocyte": 10,
+        "neutrophil": 10,
+        "platelet": 10
+      },
+      "distinct_patches": 76,
+      "distinct_images": 76,
+      "border_prototypes": 15,
+      "own_class_nearest": 0.35864485981308414,
+      "mean_purity_top10": 0.9324999999999999,
+      "minutes": 2.6810769995053607
+    },
+    {
+      "separation_weight": -0.4,
+      "val_accuracy_before_push": 0.9824766355140186,
+      "val_accuracy_after_push": 0.9824766355140186,
+      "val_cluster_distance": 9.503064663610726,
+      "val_separation_distance": 95.37806901307863,
+      "num_prototypes": 80,
+      "prototypes_per_class": {
+        "basophil": 10,
+        "eosinophil": 10,
+        "erythroblast": 10,
+        "immature granulocyte": 10,
+        "lymphocyte": 10,
+        "monocyte": 10,
+        "neutrophil": 10,
+        "platelet": 10
+      },
+      "distinct_patches": 39,
+      "distinct_images": 38,
+      "border_prototypes": 0,
+      "own_class_nearest": 0.9824766355140186,
+      "mean_purity_top10": 0.87625,
+      "minutes": 2.6547006686528523
+    },
+    {
+      "separation_weight": -0.8,
+      "val_accuracy_before_push": 0.9853971962616822,
+      "val_accuracy_after_push": 0.985981308411215,
+      "val_cluster_distance": 23.021689940835827,
+      "val_separation_distance": 125.90098678731472,
+      "num_prototypes": 80,
+      "prototypes_per_class": {
+        "basophil": 10,
+        "eosinophil": 10,
+        "erythroblast": 10,
+        "immature granulocyte": 10,
+        "lymphocyte": 10,
+        "monocyte": 10,
+        "neutrophil": 10,
+        "platelet": 10
+      },
+      "distinct_patches": 29,
+      "distinct_images": 29,
+      "border_prototypes": 0,
+      "own_class_nearest": 0.9853971962616822,
+      "mean_purity_top10": 0.8787499999999999,
+      "minutes": 2.6841290672620137
+    }
+  ],
+  "run": {
+    "command": "python -m protomed.screen_separation",
+    "config": {
+      "weights": [
+        -0.08,
+        -0.4,
+        -0.8
+      ],
+      "warmup_epochs": 3,
+      "joint_epochs": 4
+    },
+    "seed": 42,
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "git_commit": "21a24d4",
+    "finished_at": "2026-12-25T02:38:20+00:00",
+    "versions": {
+      "torch": "2.9.1+cu126",
+      "torchvision": "0.24.1+cu126",
+      "cabrnet": "1.2",
+      "scikit-learn": "1.5.2"
+    }
+  }
+}
