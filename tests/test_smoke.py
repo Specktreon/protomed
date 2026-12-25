@@ -7,6 +7,7 @@ import sys
 import pytest
 
 from protomed import ROOT
+from protomed.data import CLASS_NAMES, BloodMNIST
 
 RESULTS = ROOT / "runs" / "smoke" / "results"
 COMMANDS = [  # (command, files it must write), in the order of the pipeline
@@ -32,3 +33,17 @@ def test_smoke_pipeline(command, outputs, data_root):
         assert (RESULTS / name).exists()
         if name.endswith(".json"):
             json.loads((RESULTS / name).read_text())
+
+
+def test_demo_answers(data_root):
+    """Uses the models trained by the smoke runs above."""
+    from app import TOP, Demo
+
+    smoke = ROOT / "runs" / "smoke"
+    demo = Demo(smoke / "baseline" / "model.pth", smoke / "protopnet" / "final", "cpu")
+    image, _ = BloodMNIST(data_root, "test")[0]
+    cnn, cam, proto, *panels = demo(image)
+    assert set(cnn) == set(proto) == set(CLASS_NAMES)
+    assert sum(cnn.values()) == pytest.approx(1, abs=1e-4)
+    assert cam.shape == (64, 64, 3)
+    assert len(panels) == 2 * TOP

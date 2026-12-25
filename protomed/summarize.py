@@ -67,15 +67,29 @@ def faithfulness() -> str:
     def cell(score: dict) -> str:
         return f"{score['mean']:.3f} ({score['ci95'][0]:.3f} to {score['ci95'][1]:.3f})"
 
+    if not (results := load("faithfulness")):
+        return "not run\n"
     rows = [[model, method, cell(r["deletion_auc"]), cell(r["insertion_auc"]), cell(r["gain_over_centre"])]
-            for model, methods in load("faithfulness")["results"].items() for method, r in methods.items()]
+            for model, methods in results["results"].items() for method, r in methods.items()]
     return table(["Model", "Map", "Deletion AUC (low is good)", "Insertion AUC (high is good)",
                   "Insertion minus deletion, compared with the centre control"], rows)
+
+
+def perturbation() -> str:
+    if not (data := load("perturbation")):
+        return "not run\n"
+    drops = {title: r["mean_similarity_drop"] for title, r in data["results"].items()}
+    names = list(next(iter(drops.values())))
+    rows = [[name, *(f"{drops[title][name][kind]:.0%}" for title in drops for kind in ("focus", "dual"))]
+            for name in names]
+    return table(["Perturbation", *(f"{title}: {kind}" for title in drops
+                                    for kind in ("important pixels", "other pixels"))], rows)
 
 
 if __name__ == "__main__":
     import sys
 
     sys.stdout.reconfigure(encoding="utf-8")
-    for title, section in (("Classification", classification), ("Prototypes", prototypes), ("Faithfulness", faithfulness)):
+    for title, section in (("Classification", classification), ("Prototypes", prototypes), ("Faithfulness", faithfulness),
+                           ("Perturbation", perturbation)):
         print(f"### {title}\n\n{section()}")
