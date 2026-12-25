@@ -42,9 +42,9 @@ def smoke_proto_config(arch: str, model_config: dict[str, Any], training: dict[s
     warmup, main = training["periods"].values()
     warmup["epoch_range"], main["epoch_range"] = [0, 0], [1, 1]
     training["num_epochs"] = 2
+    training["epilogue"]["pruning_threshold"] = 0  # pruning an untrained model could leave nothing
     if arch == "protopnet":
         training["auxiliary_info"]["projection_config"] = {"start_epoch": 1, "frequency": 1, "num_ft_epochs": 1}
-        training["epilogue"]["pruning_threshold"] = 0  # an untrained model could otherwise lose every prototype
         training["final_finetuning"]["num_epochs"] = 1
 
 

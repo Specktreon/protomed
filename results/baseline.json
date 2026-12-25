@@ -1,0 +1,196 @@
+{
+  "model": "ResNet-18 baseline",
+  "test": {
+    "n_images": 3421,
+    "accuracy": 0.9906460099386144,
+    "accuracy_ci95": [
+      0.9874305758550131,
+      0.9935691318327974
+    ],
+    "balanced_accuracy": 0.9921430144489503,
+    "balanced_accuracy_ci95": [
+      0.9892818225222576,
+      0.9947841668730986
+    ],
+    "macro_f1": 0.9922561083649852,
+    "macro_f1_ci95": [
+      0.9895134388209351,
+      0.9948108231234536
+    ],
+    "recall_per_class": {
+      "basophil": 1.0,
+      "eosinophil": 1.0,
+      "erythroblast": 0.9935691318327974,
+      "immature granulocyte": 0.9792746113989638,
+      "lymphocyte": 0.9958847736625515,
+      "monocyte": 0.9894366197183099,
+      "neutrophil": 0.978978978978979,
+      "platelet": 1.0
+    },
+    "confusion_matrix": [
+      [
+        244,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        624,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        309,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        567,
+        0,
+        0,
+        12,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        242,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        2,
+        281,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        13,
+        0,
+        0,
+        652,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        470
+      ]
+    ]
+  },
+  "history": [
+    {
+      "epoch": 0,
+      "train_loss": 0.18268216337748272,
+      "val_accuracy": 0.9807242990654206
+    },
+    {
+      "epoch": 1,
+      "train_loss": 0.05490850336268865,
+      "val_accuracy": 0.9848130841121495
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.04117802385320907,
+      "val_accuracy": 0.9877336448598131
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.036361837487352354,
+      "val_accuracy": 0.9783878504672897
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.030223749327643584,
+      "val_accuracy": 0.9906542056074766
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.02255663744884954,
+      "val_accuracy": 0.9906542056074766
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.018382306993370675,
+      "val_accuracy": 0.9906542056074766
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.014538050201403538,
+      "val_accuracy": 0.990070093457944
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.0098592808137783,
+      "val_accuracy": 0.9894859813084113
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.01091469265051156,
+      "val_accuracy": 0.9947429906542056
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.008947824633377354,
+      "val_accuracy": 0.9929906542056075
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.007638244223730859,
+      "val_accuracy": 0.9924065420560748
+    }
+  ],
+  "train_minutes": 6.379566224416097,
+  "run": {
+    "command": "python -m protomed.train_baseline",
+    "config": {
+      "arch": "resnet18",
+      "weights": "IMAGENET1K_V1",
+      "num_epochs": 12,
+      "lr": 0.0001,
+      "weight_decay": 0.001
+    },
+    "seed": 42,
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "git_commit": "b9f8a9f",
+    "finished_at": "2026-12-25T02:06:40+00:00",
+    "versions": {
+      "torch": "2.9.1+cu126",
+      "torchvision": "0.24.1+cu126",
+      "cabrnet": "1.2",
+      "scikit-learn": "1.5.2"
+    }
+  }
+}

@@ -1,0 +1,73 @@
+# Decisions
+
+Each entry: what was chosen, what else was possible, and why.
+
+## 1. Hardware: train at full 224x224 resolution on the local GPU
+
+- **Chosen:** NVIDIA RTX 4060 Laptop, 8 GB (found with `nvidia-smi`). All results come from this GPU.
+- **Alternatives:** CPU with 64x64 or 128x128 images; Kaggle or Colab.
+- **Why:** 8 GB is enough for ResNet-18 at 224x224. The Kaggle/Colab notebook is still provided, for anyone without a GPU.
+
+## 2. Dataset: BloodMNIST, 224x224 version
+
+| Option | Licence | Size at 224 | Verdict |
+|---|---|---|---|
+| **BloodMNIST** (8 blood cell types, 17,092 images) | CC BY 4.0 | 1.5 GB | **chosen** |
+| DermaMNIST (7 skin lesion types, 10,015 images) | CC BY-NC 4.0 | 1.1 GB | rejected |
+| PneumoniaMNIST (2 classes, 5,856 images) | CC BY 4.0 | 0.2 GB | possible, less interesting |
+| BreastMNIST (2 classes, 780 images) | CC BY 4.0 | 0.03 GB | too small |
+| RetinaMNIST (5 ordered grades, 1,600 images) | CC BY 4.0 | 0.1 GB | too small, and the grades are ordered |
+
+- **Why BloodMNIST:** open licence, scripted download with an MD5 check, enough images per class. Its classes differ by
+  visible features (granules, shape of the nucleus), so a person can judge whether a prototype makes sense.
+- **Why not DermaMNIST:** [Abhishek et al., 2025](https://arxiv.org/abs/2401.14497) showed that photos of the same lesion
+  appear in both its training and test sets. For case-based reasoning this is worse than usual: the "similar past case"
+  could simply be the same lesion.
+- **Known limits of BloodMNIST:** it is a rather easy dataset, so models get close to the ceiling. It gives no donor
+  identifiers, so nobody can check that a donor is in one split only. The exploration notebook found 5 images that are
+  identical in train and test (out of 3,421), one of them with two different labels. The official split was kept, so that
+  results stay comparable with other work; 5 images can move accuracy by 0.15 points at most.
+
+## 3. CaBRNet is installed without `pacmap`
+
+- **What failed:** `pip install cabrnet==1.2` on Windows. Its dependency `pacmap` needs `annoy`, which has no Windows wheel
+  and needs a C++ compiler.
+- **Chosen:** install CaBRNet's other dependencies from `requirements.txt`, then `pip install --no-deps cabrnet==1.2`.
+- **Consequence:** only CaBRNet's PaCMAP latent space plot is unavailable. This project does not use it.
+- `huggingface_hub` and `pydantic` are pinned to older versions, because gradio 4.43 (the version CaBRNet asks for) does
+  not start with the current ones.
+
+## 4. Images are loaded and augmented on the GPU
+
+- **What failed:** standard PyTorch dataloader workers. On this laptop (16 GB of RAM, shared with other programs) four
+  workers saturated the CPU and memory: 135 s per epoch, with the GPU mostly waiting.
+- **Chosen:** a small `GPULoader` class (`protomed/data.py`) that keeps the images on the GPU as 8-bit integers (2.6 GB)
+  and prepares batches there. One pass over the training set now takes about 2 s without the model.
+- **Check:** its output equals CaBRNet's own transforms (largest difference 7e-7), and a test covers this.
+- **Consequence:** the augmentation is described by an `augment` key in `configs/dataset.yml`, which CaBRNet ignores.
+
+## 5. Same backbone, data and selection rule for every model
+
+- **Chosen:** ResNet-18 pretrained on ImageNet for the baseline, ProtoPNet and ProtoTree. Same images, same augmentation,
+  same batch size. In each case the epoch with the best **validation** accuracy is kept, and the test set is used once at
+  the end.
+- **Alternatives:** VGG-19 or ResNet-50 (used in CaBRNet's CUB-200 configs), usually stronger but slower.
+- **Why:** if the backbone changed too, a difference in accuracy could not be attributed to the prototypes.
+
+## 6. ProtoPNet configuration
+
+- **Chosen:** CaBRNet's own ResNet-18 architecture config (one 1x1 convolution + sigmoid, 128 channels, 10 prototypes per
+  class) with the reference loss weights and learning rates.
+- **Changed:** 25 epochs instead of 100, a push every 5 epochs instead of 10, 4 fine-tuning epochs per push instead of 20,
+  and a scheduler factor of 0.3 instead of 0.1. BloodMNIST has about 1,500 training images per class against 30 for
+  CUB-200, so each epoch does far more updates per class.
+
+## 7. Last-layer fine-tuning after pruning is done outside CaBRNet
+
+- **What was found:** in CaBRNet 1.2, `ProtoPNet.epilogue` prunes prototypes, then fine-tunes the last layer. But pruning
+  replaces `classifier.last_layer` with a new module, while the optimizer keeps pointing to the old one. The fine-tuning
+  runs without error and changes nothing (measured weight change: exactly 0). A test in `tests/test_models.py` shows it.
+- **Alternative inside CaBRNet:** `disable_pruned_prototypes: True` keeps the module. But the fine-tuning then gives
+  non-zero weights back to the pruned prototypes, so they influence the prediction without appearing in explanations.
+- **Chosen:** let CaBRNet push and prune with 0 fine-tuning epochs, then fine-tune the new last layer in
+  `protomed/train_proto.py` with a fresh optimizer.
